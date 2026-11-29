@@ -8,7 +8,7 @@ import { Btn, Field, Input, MoneyInput, Row } from './ui';
 const pct = (v: number, cost: number) => (cost ? ((v - cost) / cost) * 100 : 0);
 
 /** 종목 검색 목록 → 고르면 주수·매수 단가 입력 */
-function StockPicker({ onAdd, onCancel }: { onAdd: (h: Holding) => void; onCancel: () => void }) {
+function StockPicker({ onAdd, onCancel }: { onAdd: (h: Holding, price: number) => void; onCancel: () => void }) {
   const t = useTheme();
   const [items, setItems] = useState<StockRow[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -32,7 +32,7 @@ function StockPicker({ onAdd, onCancel }: { onAdd: (h: Holding) => void; onCance
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <Btn title="다른 종목" onPress={() => setPick(null)} />
           <Btn testID="stock-add" title="담기" kind="primary"
-            onPress={() => qty && onAdd({ code: pick[0], name: pick[1], market: pick[2], qty, buy: buy ?? pick[3] })} />
+            onPress={() => qty && onAdd({ code: pick[0], name: pick[1], market: pick[2], qty, buy: buy ?? pick[3] }, pick[3])} />
         </View>
         {!qty && <Text style={{ color: t.muted, fontSize: 12 }}>주수를 넣어 주세요. 매수 단가를 비우면 현재가로 넣어요.</Text>}
       </View>
@@ -63,8 +63,9 @@ function StockPicker({ onAdd, onCancel }: { onAdd: (h: Holding) => void; onCance
 }
 
 /** 보유 종목 목록 + 종목 추가 + 예수금 */
-export function HoldingsEditor({ holdings, onChange, cash, onCash, prices }: {
+export function HoldingsEditor({ holdings, onChange, cash, onCash, prices, onPrice }: {
   holdings: Holding[]; onChange: (h: Holding[]) => void; cash: number | null; onCash: (n: number | null) => void; prices: Prices;
+  onPrice: (p: Prices) => void;
 }) {
   const t = useTheme();
   const [adding, setAdding] = useState(holdings.length === 0);
@@ -87,7 +88,7 @@ export function HoldingsEditor({ holdings, onChange, cash, onCash, prices }: {
               <Text style={{ color: t.fg, fontSize: 13, fontWeight: '600', fontVariant: ['tabular-nums'] }}>{won(v)}</Text>
               <Text style={{ color: p >= 0 ? t.up : t.down, fontSize: 11 }}>{p >= 0 ? '+' : ''}{p.toFixed(1)}%</Text>
             </View>
-            <Pressable testID={`holding-remove-${h.code}`} onPress={() => onChange(holdings.filter((_, k) => k !== i))} hitSlop={8} style={{ padding: 6 }}>
+            <Pressable testID={`holding-remove-${h.code}`} onPress={() => onChange(holdings.filter((_, k) => k !== i))} hitSlop={10} style={{ padding: 10, margin: -4 }} accessibilityLabel={`${h.name} 빼기`}>
               <Text style={{ color: t.muted, fontSize: 16 }}>✕</Text>
             </Pressable>
           </View>
@@ -95,7 +96,8 @@ export function HoldingsEditor({ holdings, onChange, cash, onCash, prices }: {
       })}
       {adding ? (
         <StockPicker onCancel={() => setAdding(false)}
-          onAdd={(h) => {
+          onAdd={(h, price) => {
+            onPrice({ [h.code]: price }); // 새로 고른 종목도 현재가로 평가
             // 같은 종목이면 주수를 합치고 단가는 평균으로
             const k = holdings.findIndex((x) => x.code === h.code);
             if (k < 0) onChange([...holdings, h]);

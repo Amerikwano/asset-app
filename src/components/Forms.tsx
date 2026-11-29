@@ -67,7 +67,7 @@ export function AssetForm({ editing, visible, onClose, initialSub, initialName, 
   editing: Asset | null; visible: boolean; onClose: () => void; initialSub?: SubKey; initialName?: string; onSwitchToLoan?: (name: string) => void;
 }) {
   const t = useTheme();
-  const { now, saveAsset, removeAsset, prices, pricedAt } = useStore();
+  const { now, saveAsset, removeAsset, prices, pricedAt, addPrices } = useStore();
   const [f, setF] = useState<AssetDraft>(emptyAsset);
   const [panel, setPanel] = useState<'sub' | 'inst' | 'day' | null>(null);
   const [histOpen, setHistOpen] = useState(false);
@@ -170,7 +170,7 @@ export function AssetForm({ editing, visible, onClose, initialSub, initialName, 
           options={[{ key: 'hold', label: '종목으로 입력' }, { key: 'fixed', label: '평가금액 직접 입력' }]} />
       )}
       {byHoldings && (
-        <HoldingsEditor holdings={f.holdings} onChange={(holdings) => set({ holdings })} cash={f.cash} onCash={(cash) => set({ cash })} prices={prices} />
+        <HoldingsEditor holdings={f.holdings} onChange={(holdings) => set({ holdings })} cash={f.cash} onCash={(cash) => set({ cash })} prices={prices} onPrice={addPrices} />
       )}
       {!cover && !byHoldings && (
         <Seg fill testID="kind" value={f.kind} onChange={(kind) => set({ kind, start: kind === 'rec' && !f.start ? toISO(now) : f.start })}

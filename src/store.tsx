@@ -36,6 +36,8 @@ type Store = {
   /** 보유 종목 현재가 (앱을 열 때 받음) */
   prices: Prices;
   pricedAt: string;
+  /** 종목을 고를 때 아는 가격을 넣어 둠 (이미 받은 실시간 가격은 덮지 않음) */
+  addPrices: (p: Prices) => void;
   saveAsset: (a: Asset) => void;
   removeAsset: (id: string) => void;
   saveLoan: (l: Loan) => void;
@@ -110,6 +112,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     saveGoal: setGoal,
     prices,
     pricedAt,
+    addPrices: (p) => setPrices((x) => ({ ...p, ...x })),
     saveAsset: (a) => setAssets((p) => upsert(p, a)),
     removeAsset: (id) => setAssets((p) => p.filter((x) => x.id !== id)),
     saveLoan: (l) => setLoans((p) => upsert(p, l)),

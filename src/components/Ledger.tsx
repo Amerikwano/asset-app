@@ -219,8 +219,8 @@ export function SmsImport({ visible, onClose, onDone }: { visible: boolean; onCl
             <View key={i} style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
               <Text style={{ color: t.muted, fontSize: 12, width: 72 }}>{fmtD(parseDate(x.date)!).slice(5)} {x.time ?? ''}</Text>
               <Text numberOfLines={1} style={{ flex: 1, color: t.fg, fontSize: 13 }}>{x.memo || '(내용 없음)'} · {x.category}{x.canceled ? ' · 취소' : ''}{x.dup ? ' · 이미 있음' : ''}</Text>
-              <Text style={{ color: x.type === 'in' ? t.ok : t.fg, fontSize: 13, fontWeight: '600', fontVariant: ['tabular-nums'] }}>
-                {x.type === 'in' ? '+' : '−'}{won(Math.abs(x.amount))}
+              <Text style={{ color: x.type === 'in' || x.amount < 0 ? t.ok : t.fg, fontSize: 13, fontWeight: '600', fontVariant: ['tabular-nums'] }}>
+                {x.type === 'in' || x.amount < 0 ? '+' : '−'}{won(Math.abs(x.amount))}
               </Text>
             </View>
           ))}
@@ -255,7 +255,7 @@ export function AutoGuide() {
       <Text style={{ color: t.muted, fontSize: 13, lineHeight: 19 }}>
         휴대폰 자동화 기능이 카드·은행 문자를 받으면 이 앱 주소로 문자를 넘겨줘요. 앱이 열리면서 내역이 바로 추가되고, 같은 문자는 두 번 들어가지 않아요.
       </Text>
-      <View style={{ flexDirection: 'row', gap: 8 }}>
+      <View>
         <Seg testID="guide" value={open ?? ('none' as never)} onChange={(k) => setOpen((x) => (x === k ? null : k))}
           options={[{ key: 'ios', label: '아이폰' }, { key: 'android', label: '안드로이드' }]} fill />
       </View>

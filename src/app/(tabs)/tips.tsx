@@ -39,14 +39,14 @@ function MarketCard() {
     <Card style={{ gap: 12 }} testID="market">
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
         <Text style={{ color: t.fg, fontSize: 16, fontWeight: '700' }}>오늘의 시장</Text>
-        <Text style={{ color: t.muted, fontSize: 11 }}>{m.updated} 기준</Text>
+        <Text style={{ color: t.muted, fontSize: 11 }}>{m.updated} 기준{m.indices.length && !m.indices.some((x) => x.open) ? ' · 장 마감' : ''}</Text>
       </View>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         {m.indices.map((x) => (
           <View key={x.name} style={{ flex: 1, backgroundColor: t.bg, borderRadius: 12, padding: 10, gap: 2 }}>
             <Text style={{ color: t.muted, fontSize: 12 }} numberOfLines={1}>{x.name}</Text>
             <Text style={{ color: t.fg, fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'] }} numberOfLines={1}>{x.value}</Text>
-            <Text style={{ color: color(x.dir), fontSize: 11, fontVariant: ['tabular-nums'] }} numberOfLines={1}>{sign(x.dir)}{x.change} ({x.dir < 0 ? '−' : x.dir > 0 ? '+' : ''}{x.ratio}%)</Text>
+            <Text style={{ color: color(x.dir), fontSize: 11, fontVariant: ['tabular-nums'] }}>{sign(x.dir)}{x.change}{'\n'}{x.dir < 0 ? '−' : x.dir > 0 ? '+' : ''}{x.ratio}%</Text>
           </View>
         ))}
       </View>
@@ -60,7 +60,7 @@ function MarketCard() {
         ))}
         {m.news.length > 4 && (
           <Pressable onPress={() => setAll((x) => !x)} style={{ paddingTop: 8 }}>
-            <Text style={{ color: t.muted, fontSize: 12, textAlign: 'center' }}>{all ? '접기 ▲' : `뉴스 더 보기 (${m.news.length}개) ▼`}</Text>
+            <Text style={{ color: t.muted, fontSize: 12, textAlign: 'center' }}>{all ? '접기 ▲' : `뉴스 ${m.news.length - 4}개 더 보기 ▼`}</Text>
           </Pressable>
         )}
       </View>

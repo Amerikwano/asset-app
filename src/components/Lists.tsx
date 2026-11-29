@@ -35,9 +35,9 @@ function ItemRow({ inst, name, meta, value, sub, bar, onPress, last, testID }: {
         <Text numberOfLines={2} style={{ color: t.muted, fontSize: 12 }}>{meta}</Text>
         {bar}
       </View>
-      <View style={{ alignItems: 'flex-end' }}>
+      <View style={{ alignItems: 'flex-end', flexShrink: 1, maxWidth: '48%' }}>
         <Text style={{ color: t.fg, fontSize: 14, fontWeight: '600', fontVariant: ['tabular-nums'] }}>{value}</Text>
-        {sub ? <Text style={{ color: t.muted, fontSize: 11, marginTop: 2 }}>{sub}</Text> : null}
+        {sub ? <Text numberOfLines={2} style={{ color: t.muted, fontSize: 11, marginTop: 2, textAlign: 'right' }}>{sub}</Text> : null}
       </View>
     </Pressable>
   );
@@ -127,7 +127,7 @@ export function LoanList({ onEdit }: { onEdit: (l: Loan) => void }) {
         return (
           <ItemRow key={l.id} testID={`loan-${l.id}`} inst={l.inst} name={l.name} meta={meta} value={won(i.balance)} sub={sub}
             last={idx === loans.length - 1} onPress={() => onEdit(l)}
-            bar={i.totalN && !i.done ? <Bar ratio={1 - i.balance / (l.principal || 1)} color={t.down} label={`${i.paid}/${i.totalN}회`} /> : undefined} />
+            bar={i.totalN && !i.done ? <Bar ratio={i.paid / i.totalN} color={t.down} label={`${i.paid}/${i.totalN}회`} /> : undefined} />
         );
       })}
     </Card>
@@ -140,7 +140,7 @@ export function MonthlyCard() {
   const ins = assets.filter((a) => a.kind === 'rec').map((a) => ({ a, i: recInfo(a, now) })).filter((x) => x.i.activeThisMonth)
     .map(({ a, i }) => ({ id: a.id, name: a.name, date: i.thisMonth, amt: a.monthly ?? 0, done: i.doneThisMonth, skip: i.skippedThisMonth, loan: isCover(a), ins: isCover(a) }));
   const outs = loans.map((l) => ({ l, i: loanInfo(l, now) })).filter((x) => x.i.thisPay)
-    .map(({ l, i }) => ({ id: l.id, name: l.name, date: i.thisPay!.date, amt: l.monthly, done: i.doneThisMonth, skip: false, loan: true, ins: false }));
+    .map(({ l, i }) => ({ id: l.id, name: l.name, date: i.thisPay!.date, amt: Math.min(l.monthly, Math.max(0, l.principal - l.monthly * (i.paid - (i.doneThisMonth ? 1 : 0)))), done: i.doneThisMonth, skip: false, loan: true, ins: false }));
   const list = [...ins, ...outs].sort((x, y) => x.date.getTime() - y.date.getTime());
   // 건너뛴 달은 합계에서 빼고, 납입(들어가는 돈)과 상환(나가는 돈)은 따로 더한다
   const counted = list.filter((x) => !x.skip);

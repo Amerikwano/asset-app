@@ -1,5 +1,5 @@
 import { Children, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { instOf } from '../data/institutions';
 import { useTheme } from '../theme';
@@ -42,9 +42,10 @@ export function Field({ label, children, style }: { label: string; children: Rea
 
 export function Row({ children }: { children: ReactNode }) {
   // 칸을 같은 폭으로 나눈다 (Field 자체에 flex를 주면 세로로 쌓일 때 높이를 나눠 가져 겹친다)
+  const narrow = useWindowDimensions().width < 360; // 아이폰 SE 1세대 등: 한 줄에 두 칸이 안 들어가서 세로로
   return (
-    <View style={{ flexDirection: 'row', gap: 10 }}>
-      {Children.toArray(children).map((c, i) => <View key={i} style={{ flex: 1, minWidth: 0 }}>{c}</View>)}
+    <View style={{ flexDirection: narrow ? 'column' : 'row', gap: 10 }}>
+      {Children.toArray(children).map((c, i) => <View key={i} style={narrow ? undefined : { flex: 1, minWidth: 0 }}>{c}</View>)}
     </View>
   );
 }

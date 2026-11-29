@@ -58,7 +58,7 @@ export function InstitutionPanel({ group, value, onPick }: { group: PickerGroup;
   const kw = q.trim();
   return (
     <Panel>
-      <Input testID="inst-search" value={q} onChangeText={setQ} placeholder="검색하거나 목록에 없으면 직접 입력" autoCorrect={false} />
+      <Input testID="inst-search" value={q} onChangeText={setQ} placeholder="기관 검색 · 직접 입력" autoCorrect={false} />
       <ScrollView style={{ maxHeight: 260 }} nestedScrollEnabled keyboardShouldPersistTaps="handled">
         <View style={{ gap: 6 }}>
           {ALLOW[group].map((type) => {
@@ -72,7 +72,7 @@ export function InstitutionPanel({ group, value, onPick }: { group: PickerGroup;
                     <Pressable key={i.n} testID={`inst-${i.n}`} onPress={() => onPick(i.n)}
                       style={{ width: '48.5%', flexDirection: 'row', alignItems: 'center', gap: 8, padding: 8, borderRadius: 10, backgroundColor: t.bg, borderWidth: 2, borderColor: i.n === value ? t.fg : 'transparent' }}>
                       <Logo inst={i.n} size={26} />
-                      <Text numberOfLines={1} style={{ flex: 1, color: t.fg, fontSize: 13 }}>{i.n}</Text>
+                      <Text numberOfLines={2} style={{ flex: 1, color: t.fg, fontSize: 13 }}>{i.n}</Text>
                     </Pressable>
                   ))}
                 </View>

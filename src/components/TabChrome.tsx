@@ -5,9 +5,9 @@
  * - 화면을 좌우로 밀면 옆 탭으로 이동 (짧고 분명하게 옆으로 민 것만)
  */
 import { BlurView } from 'expo-blur';
-import { createContext, useContext, useMemo, useRef, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import {
-  Animated, PanResponder, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions,
+  Animated, Keyboard, PanResponder, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions,
   type NativeScrollEvent, type NativeSyntheticEvent,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -57,6 +57,20 @@ export function TabChrome({ children }: { children: ReactNode }) {
     state.current.hidden = hide;
     Animated.timing(hidden, { toValue: hide ? 1 : 0, duration: 260, useNativeDriver: Platform.OS !== 'web' }).start();
   };
+
+  // 키보드가 열리면 하단 메뉴를 숨긴다 (아이폰 웹에서 메뉴가 키보드 위로 떠오르지 않게)
+  useEffect(() => {
+    if (Platform.OS !== 'web') {
+      const a = Keyboard.addListener('keyboardDidShow', () => animate(true));
+      const b = Keyboard.addListener('keyboardDidHide', () => animate(false));
+      return () => { a.remove(); b.remove(); };
+    }
+    const vv = (globalThis as { visualViewport?: VisualViewport }).visualViewport;
+    if (!vv) return;
+    const onResize = () => animate(vv.height < window.innerHeight * 0.75);
+    vv.addEventListener('resize', onResize);
+    return () => vv.removeEventListener('resize', onResize);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const value = useMemo<Chrome>(() => ({
     hidden,

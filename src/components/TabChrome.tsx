@@ -50,7 +50,7 @@ export function TabChrome({ children }: { children: ReactNode }) {
   const { width } = useWindowDimensions();
   const hidden = useRef(new Animated.Value(0)).current;
   const tabs = useRef<TabsApi | null>(null);
-  const state = useRef({ y: 0, hidden: false, start: 0 });
+  const state = useRef({ y: 0, hidden: false, start: 0, kb: false });
 
   const animate = (hide: boolean) => {
     if (state.current.hidden === hide) return;
@@ -61,15 +61,24 @@ export function TabChrome({ children }: { children: ReactNode }) {
   // 키보드가 열리면 하단 메뉴를 숨긴다 (아이폰 웹에서 메뉴가 키보드 위로 떠오르지 않게)
   useEffect(() => {
     if (Platform.OS !== 'web') {
-      const a = Keyboard.addListener('keyboardDidShow', () => animate(true));
-      const b = Keyboard.addListener('keyboardDidHide', () => animate(false));
+      const a = Keyboard.addListener('keyboardDidShow', () => { state.current.kb = true; animate(true); });
+      const b = Keyboard.addListener('keyboardDidHide', () => { state.current.kb = false; animate(false); });
       return () => { a.remove(); b.remove(); };
     }
     const vv = (globalThis as { visualViewport?: VisualViewport }).visualViewport;
     if (!vv) return;
-    const onResize = () => animate(vv.height < window.innerHeight * 0.75);
+    // 안드로이드 크롬은 키보드가 열리면 화면 전체(innerHeight)도 줄어서, 키보드 없을 때의 가장 큰 높이와 비교한다
+    let full = Math.max(window.innerHeight, vv.height);
+    const onResize = () => {
+      const kb = vv.height < full * 0.75;
+      if (!kb) full = Math.max(window.innerHeight, vv.height);
+      state.current.kb = kb;
+      animate(kb);
+    };
+    const onRotate = () => { full = 0; setTimeout(() => { full = Math.max(window.innerHeight, vv.height); }, 300); };
+    window.addEventListener('orientationchange', onRotate);
     vv.addEventListener('resize', onResize);
-    return () => vv.removeEventListener('resize', onResize);
+    return () => { vv.removeEventListener('resize', onResize); window.removeEventListener('orientationchange', onRotate); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const value = useMemo<Chrome>(() => ({
@@ -81,6 +90,8 @@ export function TabChrome({ children }: { children: ReactNode }) {
       const y = Math.max(0, contentOffset.y);
       const dy = y - state.current.y;
       const atEnd = y + layoutMeasurement.height >= contentSize.height - 4;
+      // 키보드가 열려 있으면 스크롤해도 메뉴를 다시 띄우지 않는다 (입력칸·표를 가리지 않게)
+      if (state.current.kb) { animate(true); state.current.y = y; return; }
       if (y < 40 || atEnd) animate(false);
       else if (dy > 10) animate(true);
       else if (dy < -10) animate(false);

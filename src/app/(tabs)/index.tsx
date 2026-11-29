@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Animated, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AssetForm, LoanForm } from '../../components/Forms';
 import { AssetGroups, LoanList, MonthlyCard } from '../../components/Lists';
 import { Summary } from '../../components/Summary';
 import { Card } from '../../components/ui';
-import { useNavScroll, useNavSpace } from '../../components/TabChrome';
+import { useNavHidden, useNavScroll, useNavSpace } from '../../components/TabChrome';
 import type { Asset, Loan } from '../../logic/schedule';
 import { useStore } from '../../store';
 import { useTheme } from '../../theme';
@@ -33,6 +33,7 @@ export default function AssetsScreen() {
   const { ready, assets, loans, fillSample } = useStore();
   const onScroll = useNavScroll();
   const navSpace = useNavSpace();
+  const navHidden = useNavHidden();
   const [assetForm, setAssetForm] = useState<{ open: boolean; editing: Asset | null }>({ open: false, editing: null });
   const [loanForm, setLoanForm] = useState<{ open: boolean; editing: Loan | null }>({ open: false, editing: null });
 
@@ -73,12 +74,17 @@ export default function AssetsScreen() {
 
       {/* 어디까지 스크롤해도 바로 누를 수 있는 자산 추가 버튼 */}
       {assets.length > 0 && (
+        // 메뉴가 숨을 때 같이 숨어서 목록 금액을 가리지 않음
+        <Animated.View pointerEvents="box-none" style={{ position: 'absolute', right: 16, bottom: navSpace,
+          opacity: navHidden.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }),
+          transform: [{ translateY: navHidden.interpolate({ inputRange: [0, 1], outputRange: [0, navSpace + 40] }) }] }}>
         <Pressable testID="fab-add" onPress={() => setAssetForm({ open: true, editing: null })} accessibilityRole="button" accessibilityLabel="자산 추가"
-          style={({ pressed }) => ({ position: 'absolute', right: 16, bottom: navSpace, width: 56, height: 56, borderRadius: 28, backgroundColor: t.accent,
+          style={({ pressed }) => ({ width: 56, height: 56, borderRadius: 28, backgroundColor: t.accent,
             alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.8 : 1,
             shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 5 })}>
           <Text style={{ color: t.accentFg, fontSize: 30, lineHeight: 32, fontWeight: '500' }}>+</Text>
         </Pressable>
+        </Animated.View>
       )}
 
       <AssetForm visible={assetForm.open} editing={assetForm.editing} onClose={() => setAssetForm({ open: false, editing: null })} />

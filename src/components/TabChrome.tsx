@@ -34,13 +34,16 @@ const useChrome = () => {
   return c;
 };
 
+/** 메뉴가 숨는 정도(0 보임 ~ 1 숨음). + 버튼처럼 메뉴와 같이 움직일 것에 쓴다 */
+export const useNavHidden = () => useChrome().hidden;
+
 /** 스크롤하는 화면에 붙이면 내릴 때 메뉴가 숨고 올릴 때 나온다 */
 export const useNavScroll = () => useChrome().onScroll;
 
 /** 판정: 짧고 분명하게 옆으로 민 것만 넘긴다(위아래로 훑는 것과 구별). 1 = 다음 탭, -1 = 이전 탭 */
 export const judgeSwipe = (dx: number, dy: number, ms: number) => {
   const x = Math.abs(dx), y = Math.abs(dy);
-  return ms < 800 && x > 60 && x > y * 1.7 ? (dx < 0 ? 1 : -1) : 0;
+  return ms < 800 && x > 60 && x > y * 2.5 ? (dx < 0 ? 1 : -1) : 0;
 };
 
 export function TabChrome({ children }: { children: ReactNode }) {
@@ -65,8 +68,8 @@ export function TabChrome({ children }: { children: ReactNode }) {
       const dy = y - state.current.y;
       const atEnd = y + layoutMeasurement.height >= contentSize.height - 4;
       if (y < 40 || atEnd) animate(false);
-      else if (dy > 6) animate(true);
-      else if (dy < -6) animate(false);
+      else if (dy > 10) animate(true);
+      else if (dy < -10) animate(false);
       state.current.y = y;
     },
   }), []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -77,7 +80,7 @@ export function TabChrome({ children }: { children: ReactNode }) {
       // 시작 위치: 지금 손가락 위치 - 움직인 거리 (웹에서는 g.x0가 0으로 와서 직접 계산)
       const x0 = e.nativeEvent.pageX - g.dx;
       if (x0 < 24 || x0 > width - 24) return false;
-      if (Math.abs(g.dx) < 20 || Math.abs(g.dx) < Math.abs(g.dy) * 1.7) return false;
+      if (Math.abs(g.dx) < 20 || Math.abs(g.dx) < Math.abs(g.dy) * 2.5) return false;
       state.current.start = Date.now() - 120;
       return true;
     },
@@ -123,7 +126,8 @@ export function GlassTabBar({ state, descriptors, navigateToTab }: TabBarProps) 
       <View style={[styles.capsule, { borderColor: t.dark ? 'rgba(255,255,255,0.14)' : 'rgba(255,255,255,0.75)' }]}>
         {/* 뒤가 살짝 흐리게 비치는 유리 */}
         <BlurView intensity={t.dark ? 40 : 30} tint={t.dark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} />
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: t.dark ? 'rgba(30,33,40,0.55)' : 'rgba(255,255,255,0.55)' }]} />
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: t.dark ? 'rgba(28,31,38,0.86)' : 'rgba(255,255,255,0.78)' },
+          Platform.OS === 'web' && ({ backdropFilter: 'blur(18px) saturate(1.6)', WebkitBackdropFilter: 'blur(18px) saturate(1.6)' } as object)]} />
         {/* 위쪽 가장자리에 맺히는 빛 */}
         <View style={[styles.shine, { backgroundColor: t.dark ? 'rgba(255,255,255,0.10)' : 'rgba(255,255,255,0.9)' }]} />
 

@@ -93,6 +93,7 @@ export default function GoalsScreen() {
                 ['매달 모으는 돈', won(r.monthlySave)],
                 ...(r.recurring ? [['  그중 매달 자동 납입(적금·연금)', won(Math.min(r.recurring, r.monthlySave))]] : []),
                 ...(r.loanPay ? [['대출 상환 (모으는 돈에서 뺌)', won(r.loanPay)]] : []),
+                ...(r.coverPay ? [['보장형 보험료 (모으는 돈에서 뺌)', won(r.coverPay)]] : []),
               ] as [string, string][]).map(([k, v]) => (
                 <View key={k} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                   <Text style={{ color: t.muted, fontSize: 13 }}>{k}</Text>

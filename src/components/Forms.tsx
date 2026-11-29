@@ -56,11 +56,13 @@ function InstButtonContent({ inst }: { inst: string }) {
 
 type AssetDraft = {
   name: string; inst: string; sub: SubKey; kind: 'fixed' | 'rec';
-  amt: number | null; init: number | null; monthly: number | null; day: number; start: string; end: string; skips: string[];
+  amt: number | null; init: number | null; monthly: number | null; day: number; start: string; end: string; skips: string[]; refund: number | null;
 };
-const emptyAsset: AssetDraft = { name: '', inst: '', sub: 'deposit', kind: 'fixed', amt: null, init: null, monthly: null, day: 25, start: '', end: '', skips: [] };
+const emptyAsset: AssetDraft = { name: '', inst: '', sub: 'deposit', kind: 'fixed', amt: null, init: null, monthly: null, day: 25, start: '', end: '', skips: [], refund: 100 };
 
-export function AssetForm({ editing, visible, onClose }: { editing: Asset | null; visible: boolean; onClose: () => void }) {
+export function AssetForm({ editing, visible, onClose, initialSub, onSwitchToLoan }: {
+  editing: Asset | null; visible: boolean; onClose: () => void; initialSub?: SubKey; onSwitchToLoan?: () => void;
+}) {
   const t = useTheme();
   const { now, saveAsset, removeAsset } = useStore();
   const [f, setF] = useState<AssetDraft>(emptyAsset);
@@ -75,19 +77,24 @@ export function AssetForm({ editing, visible, onClose }: { editing: Asset | null
     setF(a ? {
       name: a.name, inst: a.inst, sub: a.sub, kind: a.kind,
       amt: a.kind === 'fixed' ? a.amt : null, init: a.kind === 'rec' && a.amt ? a.amt : null,
-      monthly: a.monthly ?? null, day: a.day ?? 25, start: a.start ?? '', end: a.end ?? '', skips: a.skips ?? [],
-    } : emptyAsset);
+      monthly: a.monthly ?? null, day: a.day ?? 25, start: a.start ?? '', end: a.end ?? '', skips: a.skips ?? [], refund: a.refund ?? 100,
+    } : { ...emptyAsset, sub: initialSub ?? 'deposit', ...(initialSub === 'ins_cover' ? { kind: 'rec' as const, start: toISO(now) } : {}) });
     setPanel(null); setHistOpen(false); setConfirmDel(false); setError('');
-  }, [visible, editing]);
+  }, [visible, editing]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const set = (p: Partial<AssetDraft>) => { setF((x) => ({ ...x, ...p })); setError(''); };
   const toggle = (p: typeof panel) => setPanel((x) => (x === p ? null : p));
+  const ins = f.sub === 'ins_save' || f.sub === 'ins_cover';
+  const cover = f.sub === 'ins_cover';
 
-  const pickSub = (sub: SubKey) => {
+  const pickSub = (k: SubKey | 'loan') => {
+    if (k === 'loan') { onSwitchToLoan?.(); return; }
+    const sub = k;
     // 새 분류에 없는 기관이면 선택을 풀어 줌
     const i = instOf(f.inst);
     const inst = i && !ALLOW[sub].includes(i.t) ? '' : f.inst;
-    set({ sub, inst });
+    // 보장형은 매달 내는 보험료만 있어서 항상 '매달' 방식
+    set({ sub, inst, ...(sub === 'ins_cover' ? { kind: 'rec' as const, start: f.start || toISO(now) } : {}) });
     setPanel(inst ? null : 'inst'); // 기관이 비었으면 바로 다시 고르게
   };
 
@@ -98,16 +105,17 @@ export function AssetForm({ editing, visible, onClose }: { editing: Asset | null
   const submit = () => {
     if (!f.name.trim()) return setError('이름을 입력해 주세요');
     if (!f.inst) { setPanel('inst'); return setError('기관을 선택해 주세요'); }
-    if (f.kind === 'fixed' && f.amt == null) return setError('현재 잔액을 입력해 주세요');
+    if (f.kind === 'fixed' && f.amt == null) return setError(ins ? '현재 해지환급금을 입력해 주세요' : '현재 잔액을 입력해 주세요');
     if (f.kind === 'rec') {
-      if (!f.monthly) return setError('월 납입액을 입력해 주세요');
+      if (!f.monthly) return setError(ins ? '월 보험료를 입력해 주세요' : '월 납입액을 입력해 주세요');
       if (!f.start) return setError('시작일을 선택해 주세요');
       if (badRange) return; // 안내는 바로 위 미리보기에 이미 나와 있음
     }
     const base = { id: editing?.id ?? newId(), name: f.name.trim(), inst: f.inst, sub: f.sub };
     saveAsset(f.kind === 'fixed'
       ? { ...base, kind: 'fixed', amt: f.amt ?? 0 }
-      : { ...base, kind: 'rec', amt: f.init ?? 0, monthly: f.monthly ?? 0, day: f.day, start: f.start, end: f.end, skips: f.skips });
+      : { ...base, kind: 'rec', amt: cover ? 0 : f.init ?? 0, monthly: f.monthly ?? 0, day: f.day, start: f.start, end: f.end, skips: f.skips,
+          ...(f.sub === 'ins_save' ? { refund: f.refund ?? 100 } : {}) });
     onClose();
   };
 
@@ -125,9 +133,9 @@ export function AssetForm({ editing, visible, onClose }: { editing: Asset | null
   );
 
   return (
-    <CenterModal testID="asset-form" visible={visible} onClose={onClose} title={editing ? '자산 수정' : '자산 추가'} footer={footer}>
+    <CenterModal testID="asset-form" visible={visible} onClose={onClose} title={editing ? (ins ? '보험 수정' : '자산 수정') : '새로 추가'} footer={footer}>
       <Field label="이름">
-        <Input testID="name" value={f.name} onChangeText={(name) => set({ name })} placeholder="예: 청년도약계좌" />
+        <Input testID="name" value={f.name} onChangeText={(name) => set({ name })} placeholder={ins ? '예: 실손보험' : '예: 청년도약계좌'} />
       </Field>
       <Row>
         <Field label="분류">
@@ -142,23 +150,26 @@ export function AssetForm({ editing, visible, onClose }: { editing: Asset | null
           </SelectButton>
         </Field>
       </Row>
-      {panel === 'sub' && <CategoryPanel value={f.sub} onPick={pickSub} />}
+      {panel === 'sub' && <CategoryPanel value={f.sub} onPick={pickSub} withLoan={!editing && !!onSwitchToLoan} />}
       {panel === 'inst' && <InstitutionPanel group={f.sub} value={f.inst} onPick={(inst) => { set({ inst, name: !f.name || f.name === f.inst ? inst : f.name }); setPanel(null); }} />}
 
-      <Seg fill testID="kind" value={f.kind} onChange={(kind) => set({ kind, start: kind === 'rec' && !f.start ? toISO(now) : f.start })}
-        options={[{ key: 'fixed', label: '잔액 직접 입력' }, { key: 'rec', label: '매달 납입' }]} />
+      {!cover && (
+        <Seg fill testID="kind" value={f.kind} onChange={(kind) => set({ kind, start: kind === 'rec' && !f.start ? toISO(now) : f.start })}
+          options={ins ? [{ key: 'fixed', label: '환급금 직접 입력' }, { key: 'rec', label: '매달 납부' }] : [{ key: 'fixed', label: '잔액 직접 입력' }, { key: 'rec', label: '매달 납입' }]} />
+      )}
+      {cover && <Text style={{ color: t.muted, fontSize: 12 }}>보장형은 돌려받지 않는 돈이라 자산에 넣지 않고, 매달 나가는 보험료로 표시해요.</Text>}
 
       {f.kind === 'fixed' ? (
-        <Field label="현재 잔액(원)">
+        <Field label={ins ? '현재 해지환급금(원)' : '현재 잔액(원)'}>
           <MoneyInput testID="amt" value={f.amt} onChange={(amt) => set({ amt })} placeholder="0" />
         </Field>
       ) : (
         <>
           <Row>
-            <Field label="월 납입액(원)">
+            <Field label={ins ? '월 보험료(원)' : '월 납입액(원)'}>
               <MoneyInput testID="monthly" value={f.monthly} onChange={(monthly) => set({ monthly })} placeholder="700,000" />
             </Field>
-            <Field label="매달 납입일">
+            <Field label={ins ? '매달 납부일' : '매달 납입일'}>
               <SelectButton testID="day-button" open={panel === 'day'} onPress={() => toggle('day')}>
                 <Text style={{ fontSize: 16, color: t.fg }}>{f.day}일</Text>
               </SelectButton>
@@ -166,19 +177,35 @@ export function AssetForm({ editing, visible, onClose }: { editing: Asset | null
           </Row>
           {panel === 'day' && <DayPanel value={f.day} onPick={(day) => { set({ day }); setPanel(null); }} />}
           <Row>
-            <Field label="시작일"><DateField testID="start" value={f.start} onChange={(start) => set({ start })} /></Field>
-            <Field label="만기일 (없으면 비움)"><DateField testID="end" value={f.end} onChange={(end) => set({ end })} optional placeholder="만기 없음" /></Field>
+            <Field label={ins ? '가입일' : '시작일'}><DateField testID="start" value={f.start} onChange={(start) => set({ start })} /></Field>
+            <Field label={ins ? '납입 만료일 (선택)' : '만기일 (없으면 비움)'}><DateField testID="end" value={f.end} onChange={(end) => set({ end })} optional placeholder="없음" /></Field>
           </Row>
-          <Field label="시작 전 금액(원, 선택)">
-            <MoneyInput testID="init" value={f.init} onChange={(init) => set({ init })} placeholder="0" />
-          </Field>
+          {!cover && (
+            <Row>
+              <Field label={ins ? '가입 전 낸 돈(원, 선택)' : '시작 전 금액(원, 선택)'}>
+                <MoneyInput testID="init" value={f.init} onChange={(init) => set({ init })} placeholder="0" />
+              </Field>
+              {ins && (
+                <Field label="환급률(%)">
+                  <Input testID="refund" keyboardType="decimal-pad" inputMode="decimal" value={f.refund == null ? '' : String(f.refund)}
+                    onChangeText={(s) => { const v = parseFloat(s.replace(/[^0-9.]/g, '')); set({ refund: isNaN(v) ? null : Math.min(v, 200) }); }} />
+                </Field>
+              )}
+            </Row>
+          )}
           {badRange ? <Preview message={{ text: '만기일이 시작일보다 빨라요', error: true }} />
-            : !info ? <Preview message={{ text: '월 납입액과 시작일을 넣으면 매달 그날 자동으로 납입돼요' }} />
+            : !info ? <Preview message={{ text: ins ? '월 보험료와 가입일을 넣으면 매달 그날 자동으로 납부돼요' : '월 납입액과 시작일을 넣으면 매달 그날 자동으로 납입돼요' }} />
+            : cover ? <Preview items={[
+                ['다음 자동 납부', info.next ? fmtD(info.next) : '없음 (만료)'],
+                ['지금까지 납부', `${info.paid}회${info.totalN ? ` / ${info.totalN}회` : ''}`],
+                ['낸 보험료 합계', '−' + won(info.balance)],
+                ['자산 계산', '넣지 않음 (보장형)'],
+              ]} />
             : <Preview items={[
-                ['다음 자동 납입', info.next ? fmtD(info.next) : '없음 (만기)'],
-                ['지금까지 납입', `${info.paid}회${info.totalN ? ` / ${info.totalN}회` : ''}`],
-                ['현재 잔액', won(info.balance)],
-                ...(info.maturity != null ? [['만기 시 원금', won(info.maturity)] as [string, string]] : []),
+                [ins ? '다음 자동 납부' : '다음 자동 납입', info.next ? fmtD(info.next) : '없음 (만기)'],
+                [ins ? '지금까지 납부' : '지금까지 납입', `${info.paid}회${info.totalN ? ` / ${info.totalN}회` : ''}`],
+                [ins ? `돌려받을 돈 (${f.refund ?? 100}%)` : '현재 잔액', won(ins ? Math.round((info.balance * (f.refund ?? 100)) / 100) : info.balance)],
+                ...(info.maturity != null ? [[ins ? '만료 시 낸 돈' : '만기 시 원금', won(info.maturity)] as [string, string]] : []),
               ]} />}
           {info && info.past.length > 0 && (
             <History open={histOpen} onToggle={() => setHistOpen((x) => !x)} past={info.past}
@@ -222,11 +249,13 @@ function History({ open, onToggle, past, onSkip }: { open: boolean; onToggle: ()
 type LoanDraft = { name: string; inst: string; principal: number | null; monthly: number | null; day: number; start: string; end: string };
 const emptyLoan: LoanDraft = { name: '', inst: '', principal: null, monthly: null, day: 25, start: '', end: '' };
 
-export function LoanForm({ editing, visible, onClose }: { editing: Loan | null; visible: boolean; onClose: () => void }) {
+export function LoanForm({ editing, visible, onClose, onSwitchToAsset }: {
+  editing: Loan | null; visible: boolean; onClose: () => void; onSwitchToAsset?: (sub: SubKey) => void;
+}) {
   const t = useTheme();
   const { now, saveLoan, removeLoan } = useStore();
   const [f, setF] = useState<LoanDraft>(emptyLoan);
-  const [panel, setPanel] = useState<'inst' | 'day' | null>(null);
+  const [panel, setPanel] = useState<'sub' | 'inst' | 'day' | null>(null);
   const [confirmDel, setConfirmDel] = useState(false);
   const [error, setError] = useState('');
 
@@ -265,10 +294,21 @@ export function LoanForm({ editing, visible, onClose }: { editing: Loan | null; 
   );
 
   return (
-    <CenterModal testID="loan-form" visible={visible} onClose={onClose} title={editing ? '대출 수정' : '대출 추가'} footer={footer}>
+    <CenterModal testID="loan-form" visible={visible} onClose={onClose} title={editing ? '대출 수정' : '새로 추가'} footer={footer}>
       <Field label="이름">
         <Input testID="name" value={f.name} onChangeText={(name) => set({ name })} placeholder="예: 전세자금대출" />
       </Field>
+      {!editing && onSwitchToAsset && (
+        <>
+          <Field label="분류">
+            <SelectButton testID="sub-button" open={panel === 'sub'} onPress={() => toggle('sub')}>
+              <View style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: t.down }} />
+              <Text style={{ fontSize: 16, color: t.fg }}>대출</Text>
+            </SelectButton>
+          </Field>
+          {panel === 'sub' && <CategoryPanel value="loan" withLoan onPick={(k) => { if (k !== 'loan') onSwitchToAsset(k); else setPanel(null); }} />}
+        </>
+      )}
       <Row>
         <Field label="기관">
           <SelectButton testID="inst-button" open={panel === 'inst'} onPress={() => toggle('inst')} placeholder="기관 선택">

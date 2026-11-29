@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { CATS, SUB_NAME } from '../data/categories';
 import { man, won, ym } from '../logic/format';
-import { balanceOf, loanInfo, parseDate, recInfo, type Asset, type Loan } from '../logic/schedule';
+import { balanceOf, isCover, loanInfo, parseDate, recInfo, type Asset, type Loan } from '../logic/schedule';
 import { useStore } from '../store';
 import { useTheme } from '../theme';
 import { Card, Chevron, Logo } from './ui';
@@ -89,11 +89,17 @@ function AssetRow({ a, last, onPress }: { a: Asset; last: boolean; onPress: () =
   const { now } = useStore();
   if (a.kind !== 'rec') return <ItemRow testID={`asset-${a.id}`} inst={a.inst} name={a.name} meta={SUB_NAME[a.sub]} value={won(a.amt)} onPress={onPress} last={last} />;
   const i = recInfo(a, now);
-  const meta = `월 ${man(a.monthly ?? 0)} · 매달 ${a.day}일` + (i.totalN ? '' : ` · ${i.paid}회째`);
+  if (isCover(a)) {
+    // 보장형: 자산이 아니라 매달 나가는 돈
+    const end = parseDate(a.end);
+    return <ItemRow testID={`asset-${a.id}`} inst={a.inst} name={a.name} meta={`보장형 · 매달 ${a.day}일 · ${i.paid}회 납부`}
+      value={`−${won(a.monthly ?? 0)}/월`} sub={i.ended ? '납입 끝' : end ? `납입 만료 ${ym(end)}` : '자산에 넣지 않음'} onPress={onPress} last={last} />;
+  }
+  const meta = `월 ${man(a.monthly ?? 0)} · 매달 ${a.day}일` + (a.sub === 'ins_save' ? ` · 환급 ${a.refund ?? 100}%` : '') + (i.totalN ? '' : ` · ${i.paid}회째`);
   const end = parseDate(a.end);
   const sub = i.ended ? '만기 지남' : end ? `만기 ${ym(end)} · D-${i.dday}` : '만기 없음';
   return (
-    <ItemRow testID={`asset-${a.id}`} inst={a.inst} name={a.name} meta={meta} value={won(i.balance)} sub={sub} onPress={onPress} last={last}
+    <ItemRow testID={`asset-${a.id}`} inst={a.inst} name={a.name} meta={meta} value={won(balanceOf(a, now))} sub={sub} onPress={onPress} last={last}
       bar={i.totalN ? <Bar ratio={i.paid / i.totalN} color={t.chart.pension} label={`${i.paid}/${i.totalN}회`} /> : undefined} />
   );
 }
@@ -124,9 +130,9 @@ export function MonthlyCard() {
   const t = useTheme();
   const { assets, loans, now } = useStore();
   const ins = assets.filter((a) => a.kind === 'rec').map((a) => ({ a, i: recInfo(a, now) })).filter((x) => x.i.activeThisMonth)
-    .map(({ a, i }) => ({ id: a.id, name: a.name, date: i.thisMonth, amt: a.monthly ?? 0, done: i.doneThisMonth, skip: i.skippedThisMonth, loan: false }));
+    .map(({ a, i }) => ({ id: a.id, name: a.name, date: i.thisMonth, amt: a.monthly ?? 0, done: i.doneThisMonth, skip: i.skippedThisMonth, loan: isCover(a), ins: isCover(a) }));
   const outs = loans.map((l) => ({ l, i: loanInfo(l, now) })).filter((x) => x.i.thisPay)
-    .map(({ l, i }) => ({ id: l.id, name: l.name, date: i.thisPay!.date, amt: l.monthly, done: i.doneThisMonth, skip: false, loan: true }));
+    .map(({ l, i }) => ({ id: l.id, name: l.name, date: i.thisPay!.date, amt: l.monthly, done: i.doneThisMonth, skip: false, loan: true, ins: false }));
   const list = [...ins, ...outs].sort((x, y) => x.date.getTime() - y.date.getTime());
   // 건너뛴 달은 합계에서 빼고, 납입(들어가는 돈)과 상환(나가는 돈)은 따로 더한다
   const counted = list.filter((x) => !x.skip);
@@ -134,7 +140,7 @@ export function MonthlyCard() {
   const outSum = counted.filter((x) => x.loan).reduce((s, x) => s + x.amt, 0);
   const inDone = counted.filter((x) => !x.loan && x.done).reduce((s, x) => s + x.amt, 0);
   const outDone = counted.filter((x) => x.loan && x.done).reduce((s, x) => s + x.amt, 0);
-  const title = `${now.getMonth() + 1}월 ${outs.length ? '납입·상환' : '납입'}`;
+  const title = `${now.getMonth() + 1}월 ${list.some((x) => x.loan) ? '납입·나가는 돈' : '납입'}`;
 
   return (
     <View style={{ gap: 10 }}>
@@ -145,21 +151,21 @@ export function MonthlyCard() {
         ) : (
           <>
             <View style={{ paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: t.line, gap: 4 }}>
-              {ins.length > 0 && (
+              {list.some((x) => !x.loan) && (
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                  <Text style={{ color: t.muted, fontSize: 13 }}>납입 {ins.filter((x) => !x.skip).length}건</Text>
+                  <Text style={{ color: t.muted, fontSize: 13 }}>납입 {ins.filter((x) => !x.skip && !x.loan).length}건</Text>
                   <Text testID="monthly-in" style={{ color: t.fg, fontSize: 20, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{won(inSum)}</Text>
                 </View>
               )}
-              {outs.length > 0 && (
+              {list.some((x) => x.loan) && (
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                  <Text style={{ color: t.muted, fontSize: 13 }}>대출 상환 {outs.length}건</Text>
+                  <Text style={{ color: t.muted, fontSize: 13 }}>나가는 돈 {list.filter((x) => x.loan).length}건</Text>
                   <Text testID="monthly-out" style={{ color: t.down, fontSize: 16, fontWeight: '700', fontVariant: ['tabular-nums'] }}>−{won(outSum)}</Text>
                 </View>
               )}
             </View>
             {list.map((x) => {
-              const label = x.skip ? '이번 달 건너뜀' : `자동 ${x.loan ? '상환' : '납입'}${x.done ? '됨' : ' 예정'}`;
+              const label = x.skip ? '이번 달 건너뜀' : `자동 ${x.ins ? '납부' : x.loan ? '상환' : '납입'}${x.done ? '됨' : ' 예정'}`;
               const ok = x.done && !x.skip;
               return (
                 <View key={(x.loan ? 'l' : 'a') + x.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 }}>
@@ -175,8 +181,8 @@ export function MonthlyCard() {
               );
             })}
             <View style={{ marginTop: 8, gap: 2 }}>
-              {ins.length > 0 && <Text style={{ color: t.muted, fontSize: 12, textAlign: 'center' }}>납입 {won(inDone)} 완료 · {won(inSum - inDone)} 남음</Text>}
-              {outs.length > 0 && <Text style={{ color: t.muted, fontSize: 12, textAlign: 'center' }}>상환 {won(outDone)} 완료 · {won(outSum - outDone)} 남음</Text>}
+              {list.some((x) => !x.loan) && <Text style={{ color: t.muted, fontSize: 12, textAlign: 'center' }}>납입 {won(inDone)} 완료 · {won(inSum - inDone)} 남음</Text>}
+              {list.some((x) => x.loan) && <Text style={{ color: t.muted, fontSize: 12, textAlign: 'center' }}>나가는 돈 {won(outDone)} 완료 · {won(outSum - outDone)} 남음</Text>}
             </View>
           </>
         )}

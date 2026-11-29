@@ -11,7 +11,7 @@
  * - 대출은 상환일마다 줄어들어 순자산이 늘어난다.
  */
 import { CAT_OF, type CatKey } from '../data/categories.ts';
-import { balanceOf, loanInfo, parseDate, type Asset, type Loan } from './schedule.ts';
+import { balanceOf, isCover, loanInfo, parseDate, type Asset, type Loan } from './schedule.ts';
 
 export type Goal = {
   name: string;
@@ -24,7 +24,7 @@ export type Goal = {
   rates: Record<CatKey, number>;
 };
 
-export const DEFAULT_RATES: Record<CatKey, number> = { cash: 3, pension: 4, stock: 6 };
+export const DEFAULT_RATES: Record<CatKey, number> = { cash: 3, pension: 4, stock: 6, insurance: 2 };
 
 export type SimInput = { goal: Pick<Goal, 'amount' | 'salary' | 'spend' | 'rates'>; assets: Asset[]; loans: Loan[]; now: Date };
 
@@ -37,6 +37,8 @@ export type SimResult = {
   monthlySave: number;
   recurring: number;
   loanPay: number;
+  /** 보장형 보험료 (모으는 돈에서 뺌) */
+  coverPay: number;
   /** 그래프용: 한 달마다 순자산 */
   path: { date: Date; net: number }[];
 };
@@ -44,22 +46,25 @@ export type SimResult = {
 const MAX_MONTHS = 50 * 12;
 
 export function simulate({ goal, assets, loans, now }: SimInput): SimResult {
-  const bal: Record<CatKey, number> = { cash: 0, pension: 0, stock: 0 };
+  const bal: Record<CatKey, number> = { cash: 0, pension: 0, stock: 0, insurance: 0 };
   for (const a of assets) bal[CAT_OF[a.sub]] += balanceOf(a, now);
   const debtOf = (d: Date) => loans.reduce((t, l) => t + loanInfo(l, d).balance, 0);
-  const start = bal.cash + bal.pension + bal.stock - debtOf(now);
+  const sum = () => bal.cash + bal.pension + bal.stock + bal.insurance;
+  const start = sum() - debtOf(now);
 
-  const rec = assets.filter((a) => a.kind === 'rec' && a.monthly);
+  const rec = assets.filter((a) => a.kind === 'rec' && a.monthly && !isCover(a));
+  const covers = assets.filter((a) => isCover(a) && a.monthly);
   const activeAt = (a: Asset, d: Date) => {
     const s = parseDate(a.start), e = parseDate(a.end);
     return !!s && s <= d && (!e || d < e);
   };
   const loanPayAt = (d: Date) => loans.filter((l) => l.monthly && !loanInfo(l, d).done).reduce((t, l) => t + l.monthly, 0);
 
+  const coverPayAt = (d: Date) => covers.filter((a) => activeAt(a, d)).reduce((t, a) => t + (a.monthly ?? 0), 0);
   const recurringNow = rec.filter((a) => activeAt(a, now)).reduce((t, a) => t + (a.monthly ?? 0), 0);
   const useSalary = goal.salary != null && goal.spend != null;
   const monthlySaveAt = (d: Date) => {
-    if (useSalary) return Math.max(0, (goal.salary ?? 0) - (goal.spend ?? 0) - loanPayAt(d));
+    if (useSalary) return Math.max(0, (goal.salary ?? 0) - (goal.spend ?? 0) - loanPayAt(d) - coverPayAt(d));
     // 월급을 모르면: 지금 매달 넣는 돈이 계속 모인다고 본다
     return recurringNow;
   };
@@ -81,12 +86,12 @@ export function simulate({ goal, assets, loans, now }: SimInput): SimResult {
       save -= amt;
     }
     bal.cash += save;
-    const net = bal.cash + bal.pension + bal.stock - debtOf(d);
+    const net = sum() - debtOf(d);
     path.push({ date: d, net });
     if (net >= goal.amount) { reachedAt = d; months = m; }
   }
 
-  return { start, reachedAt, months, monthlySave: monthlySaveAt(now), recurring: recurringNow, loanPay: loanPayAt(now), path };
+  return { start, reachedAt, months, monthlySave: monthlySaveAt(now), recurring: recurringNow, loanPay: loanPayAt(now), coverPay: coverPayAt(now), path };
 }
 
 export const durationText = (months: number) => {

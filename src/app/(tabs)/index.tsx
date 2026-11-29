@@ -6,6 +6,7 @@ import { AssetGroups, LoanList, MonthlyCard } from '../../components/Lists';
 import { Summary } from '../../components/Summary';
 import { Card } from '../../components/ui';
 import { useNavHidden, useNavScroll, useNavSpace } from '../../components/TabChrome';
+import type { SubKey } from '../../data/categories';
 import type { Asset, Loan } from '../../logic/schedule';
 import { useStore } from '../../store';
 import { useTheme } from '../../theme';
@@ -34,7 +35,7 @@ export default function AssetsScreen() {
   const onScroll = useNavScroll();
   const navSpace = useNavSpace();
   const navHidden = useNavHidden();
-  const [assetForm, setAssetForm] = useState<{ open: boolean; editing: Asset | null }>({ open: false, editing: null });
+  const [assetForm, setAssetForm] = useState<{ open: boolean; editing: Asset | null; sub?: SubKey }>({ open: false, editing: null });
   const [loanForm, setLoanForm] = useState<{ open: boolean; editing: Loan | null }>({ open: false, editing: null });
 
   if (!ready) return <View style={{ flex: 1, backgroundColor: t.bg, justifyContent: 'center' }}><ActivityIndicator /></View>;
@@ -61,10 +62,10 @@ export default function AssetsScreen() {
         ) : null}
         {assets.length + loans.length > 0 && <MonthlyCard />}
 
-        <SectionHead title="자산 목록" count={assets.length} onAdd={() => setAssetForm({ open: true, editing: null })} testID="add-asset" />
+        <SectionHead title="자산 목록" count={assets.length} />
         <AssetGroups onEdit={(a) => setAssetForm({ open: true, editing: a })} />
 
-        <SectionHead title="대출" count={loans.length} onAdd={() => setLoanForm({ open: true, editing: null })} testID="add-loan" />
+        <SectionHead title="대출" count={loans.length} />
         <LoanList onEdit={(l) => setLoanForm({ open: true, editing: l })} />
 
         <Text style={{ color: t.muted, fontSize: 12, textAlign: 'center', lineHeight: 18 }}>
@@ -73,12 +74,12 @@ export default function AssetsScreen() {
       </ScrollView>
 
       {/* 어디까지 스크롤해도 바로 누를 수 있는 자산 추가 버튼 */}
-      {assets.length > 0 && (
+      {(
         // 메뉴가 숨을 때 같이 숨어서 목록 금액을 가리지 않음
         <Animated.View pointerEvents="box-none" style={{ position: 'absolute', right: 16, bottom: navSpace,
           opacity: navHidden.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }),
           transform: [{ translateY: navHidden.interpolate({ inputRange: [0, 1], outputRange: [0, navSpace + 40] }) }] }}>
-        <Pressable testID="fab-add" onPress={() => setAssetForm({ open: true, editing: null })} accessibilityRole="button" accessibilityLabel="자산 추가"
+        <Pressable testID="fab-add" onPress={() => setAssetForm({ open: true, editing: null })} accessibilityRole="button" accessibilityLabel="자산·보험·대출 추가"
           style={({ pressed }) => ({ width: 56, height: 56, borderRadius: 28, backgroundColor: t.accent,
             alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.8 : 1,
             shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 5 })}>
@@ -87,8 +88,11 @@ export default function AssetsScreen() {
         </Animated.View>
       )}
 
-      <AssetForm visible={assetForm.open} editing={assetForm.editing} onClose={() => setAssetForm({ open: false, editing: null })} />
-      <LoanForm visible={loanForm.open} editing={loanForm.editing} onClose={() => setLoanForm({ open: false, editing: null })} />
+      {/* 하단 + 버튼 하나로 자산·보험·대출 모두 등록: 분류에서 대출을 고르면 대출 입력으로 바뀜 */}
+      <AssetForm visible={assetForm.open} editing={assetForm.editing} initialSub={assetForm.sub} onClose={() => setAssetForm({ open: false, editing: null })}
+        onSwitchToLoan={() => { setAssetForm({ open: false, editing: null }); setLoanForm({ open: true, editing: null }); }} />
+      <LoanForm visible={loanForm.open} editing={loanForm.editing} onClose={() => setLoanForm({ open: false, editing: null })}
+        onSwitchToAsset={(sub) => { setLoanForm({ open: false, editing: null }); setAssetForm({ open: true, editing: null, sub }); }} />
     </View>
   );
 }

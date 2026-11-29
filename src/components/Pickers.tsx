@@ -16,7 +16,7 @@ function GroupTitle({ children }: { children: string }) {
 }
 
 /** 분류: 현금 / 연금 / 주식 아래에 세부 항목 */
-export function CategoryPanel({ value, onPick }: { value: SubKey; onPick: (k: SubKey) => void }) {
+export function CategoryPanel({ value, onPick, withLoan }: { value: SubKey | 'loan'; onPick: (k: SubKey | 'loan') => void; withLoan?: boolean }) {
   const t = useTheme();
   return (
     <Panel>
@@ -37,6 +37,16 @@ export function CategoryPanel({ value, onPick }: { value: SubKey; onPick: (k: Su
           </View>
         </View>
       ))}
+      {withLoan && (
+        <View style={{ gap: 6 }}>
+          <GroupTitle>대출</GroupTitle>
+          <Pressable testID="sub-loan" onPress={() => onPick('loan')}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderRadius: 10, backgroundColor: t.bg, borderWidth: 2, borderColor: value === 'loan' ? t.fg : 'transparent' }}>
+            <View style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: t.down }} />
+            <Text style={{ color: t.fg, fontSize: 14 }}>대출 (갚아야 할 돈)</Text>
+          </Pressable>
+        </View>
+      )}
     </Panel>
   );
 }

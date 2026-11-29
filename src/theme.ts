@@ -5,11 +5,13 @@ const chartLight: Record<CatKey | SubKey, string> = {
   cash: '#1e3a8a', deposit: '#2563eb', cma: '#9333ea',
   pension: '#9f1239', irp: '#e11d48', dc: '#f59e0b',
   stock: '#14532d', isa: '#16a34a', general: '#0891b2',
+  insurance: '#9a3412', ins_save: '#ea580c', ins_cover: '#78716c',
 };
 const chartDark: Record<CatKey | SubKey, string> = {
   cash: '#93c5fd', deposit: '#3b82f6', cma: '#c084fc',
   pension: '#fda4af', irp: '#fb3f6c', dc: '#fbbf24',
   stock: '#86efac', isa: '#22c55e', general: '#22d3ee',
+  insurance: '#fdba74', ins_save: '#fb923c', ins_cover: '#a8a29e',
 };
 
 const light = {

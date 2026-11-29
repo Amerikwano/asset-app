@@ -19,6 +19,8 @@ export type Asset = {
   end?: string;
   /** 건너뛴 달 'YYYY-MM' */
   skips?: string[];
+  /** 저축·환급형 보험: 낸 돈 중 돌려받는 비율(%) */
+  refund?: number;
 };
 
 export type Loan = {
@@ -97,7 +99,15 @@ export function recInfo(a: Pick<Asset, 'amt' | 'monthly' | 'day' | 'start' | 'en
   };
 }
 
-export const balanceOf = (a: Asset, now: Date) => (a.kind === 'rec' ? recInfo(a, now).balance : a.amt);
+/** 보장형 보험: 돌려받지 않는 돈이라 자산에 넣지 않는다 */
+export const isCover = (a: Pick<Asset, 'sub'>) => a.sub === 'ins_cover';
+
+export function balanceOf(a: Asset, now: Date) {
+  if (isCover(a)) return 0;
+  if (a.kind !== 'rec') return a.amt;
+  const b = recInfo(a, now).balance;
+  return a.sub === 'ins_save' ? Math.round((b * (a.refund ?? 100)) / 100) : b;
+}
 
 export function loanInfo(l: Pick<Loan, 'principal' | 'monthly' | 'day' | 'start' | 'end'>, now: Date) {
   const m = l.monthly || 0;

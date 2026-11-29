@@ -72,16 +72,19 @@ export function recInfo(a: Pick<Asset, 'amt' | 'monthly' | 'day' | 'start' | 'en
   const past = payments(s, now);
   const paid = past.filter((p) => !p.skipped).length;
   const end = parseDate(a.end);
-  const all = end ? payments(s, end) : null;
+  // 만기까지 실제로 납입할 횟수 (건너뛴 달 제외) → 진행률이 100%에 닿을 수 있게
+  const allPaid = end ? payments(s, end).filter((p) => !p.skipped).length : null;
   const balance = (a.amt || 0) + s.monthly * paid;
-  const maturity = all ? (a.amt || 0) + s.monthly * all.filter((p) => !p.skipped).length : null;
+  const maturity = allPaid != null ? (a.amt || 0) + s.monthly * allPaid : null;
   const thisMonth = payDate(now.getFullYear(), now.getMonth(), s.day);
   const start = parseDate(a.start);
-  const next = payments(s, new Date(now.getFullYear(), now.getMonth() + 2, 0)).find((p) => p.date > now)?.date ?? null;
+  // 시작일이 미래여도 첫 납입일을 찾을 수 있게, 오늘과 시작일 중 늦은 날부터 두 달 뒤까지 본다
+  const from = start && start > now ? start : now;
+  const next = payments(s, new Date(from.getFullYear(), from.getMonth() + 2, 0)).find((p) => p.date > now && !p.skipped)?.date ?? null;
   return {
     past,
     paid,
-    totalN: all ? all.length : null,
+    totalN: allPaid,
     balance,
     maturity,
     ended: !!end && end < now,
@@ -100,9 +103,11 @@ export function loanInfo(l: Pick<Loan, 'principal' | 'monthly' | 'day' | 'start'
   const m = l.monthly || 0;
   const end = parseDate(l.end);
   const needN = m > 0 ? Math.ceil(l.principal / m) : 0;
-  const sched = m > 0 ? payments({ monthly: m, day: l.day, start: l.start }, end ?? new Date(9999, 0, 1)).slice(0, needN) : [];
+  // 만기일 당일은 상환일로 세지 않는다 (자산과 같은 규칙). 만기일이 지나면 남은 금액은 일시상환된 것으로 본다
+  const sched = m > 0 ? payments({ monthly: m, day: l.day, start: l.start, end: l.end }, new Date(9999, 0, 1)).slice(0, needN) : [];
   const past = sched.filter((p) => p.date <= now);
-  const balance = Math.max(0, l.principal - m * past.length);
+  const matured = !!end && end <= now;
+  const balance = matured ? 0 : Math.max(0, l.principal - m * past.length);
   const thisPay = sched.find((p) => p.key === monthKey(now)) ?? null;
   return {
     paid: past.length,

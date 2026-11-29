@@ -19,7 +19,7 @@ export const INSTITUTIONS: Institution[] = [
   { n: '경남은행', s: '경남', c: '#c8102e', t: 'bank' },
   { n: '광주은행', s: '광주', c: '#0055a5', t: 'bank' },
   { n: '전북은행', s: '전북', c: '#00489a', t: 'bank' },
-  { n: '제주은행', s: '제주', c: '#ef7d00', t: 'bank' },
+  { n: '제주은행', s: '제주', c: '#ef7d00', t: 'bank', ink: '#1b1b1b' },
   { n: '수협은행', s: '수협', c: '#0072bc', t: 'bank' },
   { n: '우체국', s: '우체', c: '#e2231a', t: 'bank' },
   { n: '새마을금고', s: 'MG', c: '#0b5aa8', t: 'bank' },

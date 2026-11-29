@@ -86,8 +86,9 @@ export function AssetForm({ editing, visible, onClose }: { editing: Asset | null
   const pickSub = (sub: SubKey) => {
     // 새 분류에 없는 기관이면 선택을 풀어 줌
     const i = instOf(f.inst);
-    set({ sub, inst: i && !ALLOW[sub].includes(i.t) ? '' : f.inst });
-    setPanel(f.inst ? null : 'inst');
+    const inst = i && !ALLOW[sub].includes(i.t) ? '' : f.inst;
+    set({ sub, inst });
+    setPanel(inst ? null : 'inst'); // 기관이 비었으면 바로 다시 고르게
   };
 
   const sched = { amt: f.init ?? 0, monthly: f.monthly ?? 0, day: f.day, start: f.start, end: f.end, skips: f.skips };
@@ -101,7 +102,7 @@ export function AssetForm({ editing, visible, onClose }: { editing: Asset | null
     if (f.kind === 'rec') {
       if (!f.monthly) return setError('월 납입액을 입력해 주세요');
       if (!f.start) return setError('시작일을 선택해 주세요');
-      if (badRange) return setError('만기일이 시작일보다 빨라요');
+      if (badRange) return; // 안내는 바로 위 미리보기에 이미 나와 있음
     }
     const base = { id: editing?.id ?? newId(), name: f.name.trim(), inst: f.inst, sub: f.sub };
     saveAsset(f.kind === 'fixed'
@@ -144,7 +145,7 @@ export function AssetForm({ editing, visible, onClose }: { editing: Asset | null
       {panel === 'sub' && <CategoryPanel value={f.sub} onPick={pickSub} />}
       {panel === 'inst' && <InstitutionPanel group={f.sub} value={f.inst} onPick={(inst) => { set({ inst }); setPanel(null); }} />}
 
-      <Seg testID="kind" value={f.kind} onChange={(kind) => set({ kind })}
+      <Seg fill testID="kind" value={f.kind} onChange={(kind) => set({ kind })}
         options={[{ key: 'fixed', label: '잔액 직접 입력' }, { key: 'rec', label: '매달 납입' }]} />
 
       {f.kind === 'fixed' ? (
@@ -245,7 +246,7 @@ export function LoanForm({ editing, visible, onClose }: { editing: Loan | null; 
     if (!f.inst) { setPanel('inst'); return setError('기관을 선택해 주세요'); }
     if (!f.principal) return setError('대출 금액을 입력해 주세요');
     if (!f.start) return setError('시작일을 선택해 주세요');
-    if (badRange) return setError('만기일이 시작일보다 빨라요');
+    if (badRange) return;
     saveLoan({ id: editing?.id ?? newId(), name: f.name.trim(), inst: f.inst, principal: f.principal, monthly: f.monthly ?? 0, day: f.day, start: f.start, end: f.end });
     onClose();
   };

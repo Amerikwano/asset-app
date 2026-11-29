@@ -2,14 +2,14 @@ import { useColorScheme } from 'react-native';
 import type { CatKey, SubKey } from './data/categories';
 
 const chartLight: Record<CatKey | SubKey, string> = {
-  cash: '#1d4ed8', deposit: '#2563eb', cma: '#9333ea',
-  pension: '#e11d48', irp: '#e11d48', dc: '#f59e0b',
-  stock: '#16a34a', isa: '#16a34a', general: '#0891b2',
+  cash: '#1e3a8a', deposit: '#2563eb', cma: '#9333ea',
+  pension: '#9f1239', irp: '#e11d48', dc: '#f59e0b',
+  stock: '#14532d', isa: '#16a34a', general: '#0891b2',
 };
 const chartDark: Record<CatKey | SubKey, string> = {
-  cash: '#3b82f6', deposit: '#60a5fa', cma: '#c084fc',
-  pension: '#fb3f6c', irp: '#fb3f6c', dc: '#fbbf24',
-  stock: '#22c55e', isa: '#22c55e', general: '#22d3ee',
+  cash: '#93c5fd', deposit: '#3b82f6', cma: '#c084fc',
+  pension: '#fda4af', irp: '#fb3f6c', dc: '#fbbf24',
+  stock: '#86efac', isa: '#22c55e', general: '#22d3ee',
 };
 
 const light = {

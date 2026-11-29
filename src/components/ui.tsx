@@ -18,9 +18,11 @@ export function Chevron({ open, color, size = 16 }: { open: boolean; color: stri
 }
 
 export function Logo({ inst, size = 36 }: { inst: string; size?: number }) {
+  const t = useTheme();
   const i = instOf(inst);
   return (
-    <View style={{ width: size, height: size, borderRadius: size * 0.28, backgroundColor: i?.c ?? '#5b6270', alignItems: 'center', justifyContent: 'center' }}>
+    <View style={{ width: size, height: size, borderRadius: size * 0.28, backgroundColor: i?.c ?? '#5b6270', alignItems: 'center', justifyContent: 'center',
+      borderWidth: t.dark ? 1 : 0, borderColor: 'rgba(255,255,255,0.18)' }}>
       <Text style={{ color: i?.ink ?? '#fff', fontSize: size * 0.3, fontWeight: '700' }} numberOfLines={1}>
         {i?.s ?? inst.slice(0, 2)}
       </Text>
@@ -58,11 +60,22 @@ export function Input(props: TextInputProps) {
 
 /** 금액 입력: 숫자만 받고 1,000 단위 쉼표 표시 */
 export function MoneyInput({ value, onChange, placeholder, testID }: { value: number | null; onChange: (n: number | null) => void; placeholder?: string; testID?: string }) {
+  const shown = value == null ? '' : value.toLocaleString('ko-KR');
+  const digits = (x: string) => x.replace(/[^0-9]/g, '');
   return (
     <Input
       testID={testID}
-      value={value == null ? '' : value.toLocaleString('ko-KR')}
-      onChangeText={(s) => { const d = s.replace(/[^0-9]/g, ''); onChange(d ? Math.min(Number(d), 1e13) : null); }}
+      value={shown}
+      onChangeText={(s) => {
+        let d = digits(s);
+        // 쉼표만 지워졌으면(숫자는 그대로) 쉼표 앞 숫자를 지운 것으로 처리
+        if (s.length < shown.length && d === digits(shown)) {
+          let i = 0;
+          while (i < s.length && s[i] === shown[i]) i++;
+          d = digits(shown.slice(0, i)).slice(0, -1) + digits(shown.slice(i + 1));
+        }
+        onChange(d ? Math.min(Number(d), 1e13) : null);
+      }}
       keyboardType="number-pad"
       inputMode="numeric"
       placeholder={placeholder}
@@ -85,7 +98,7 @@ export function SelectButton({ children, open, onPress, testID, placeholder }: {
   );
 }
 
-export function Seg<K extends string>({ options, value, onChange, testID }: { options: { key: K; label: string }[]; value: K; onChange: (k: K) => void; testID?: string }) {
+export function Seg<K extends string>({ options, value, onChange, testID, fill }: { options: { key: K; label: string }[]; value: K; onChange: (k: K) => void; testID?: string; fill?: boolean }) {
   const t = useTheme();
   return (
     <View testID={testID} style={{ flexDirection: 'row', backgroundColor: t.bg, borderRadius: 10, padding: 3 }}>
@@ -93,8 +106,8 @@ export function Seg<K extends string>({ options, value, onChange, testID }: { op
         const on = o.key === value;
         return (
           <Pressable key={o.key} testID={`${testID}-${o.key}`} onPress={() => onChange(o.key)} accessibilityState={{ selected: on }}
-            style={{ flex: 1, paddingVertical: 7, paddingHorizontal: 12, borderRadius: 8, alignItems: 'center', backgroundColor: on ? t.card : 'transparent' }}>
-            <Text style={{ fontSize: 13, color: on ? t.fg : t.muted, fontWeight: on ? '700' : '400' }}>{o.label}</Text>
+            style={{ flex: fill ? 1 : undefined, flexShrink: 0, paddingVertical: 7, paddingHorizontal: 12, borderRadius: 8, alignItems: 'center', backgroundColor: on ? t.card : 'transparent' }}>
+            <Text numberOfLines={1} style={{ fontSize: 13, color: on ? t.fg : t.muted, fontWeight: on ? '700' : '400' }}>{o.label}</Text>
           </Pressable>
         );
       })}

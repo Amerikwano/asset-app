@@ -42,4 +42,22 @@ assert.equal(l.lumpAtEnd, 8_400_000);
 l = loanInfo({ principal: 50_000_000, monthly: 0, day: 1, start: '2025-01-01', end: '2027-01-01' }, now);
 assert.equal(l.balance, 50_000_000);
 
+// 건너뛰면 총 횟수도 줄어 진행률이 100%에 닿는다
+i = recInfo({ amt: 0, monthly: 500000, day: 31, start: '2026-01-31', end: '2027-01-31', skips: ['2026-03'] }, now);
+assert.equal(i.paid, 9);
+assert.equal(i.totalN, 11);
+
+// 시작일이 미래면 다음 납입일은 시작일
+i = recInfo({ amt: 0, monthly: 100000, day: 10, start: '2027-03-10' }, now);
+assert.equal(i.next?.getTime(), new Date(2027, 2, 10).getTime());
+assert.equal(i.paid, 0);
+
+// 만기가 지난 대출은 부채 0
+l = loanInfo({ principal: 1_000_000, monthly: 0, day: 1, start: '2025-01-01', end: '2026-06-01' }, now);
+assert.equal(l.balance, 0);
+assert.equal(l.done, true);
+l = loanInfo({ principal: 3_000_000, monthly: 100000, day: 1, start: '2026-01-01', end: '2026-07-01' }, now);
+assert.equal(l.balance, 0);
+assert.equal(l.totalN, 6); // 만기일(7/1)은 상환일이 아님
+
 console.log('schedule tests passed');

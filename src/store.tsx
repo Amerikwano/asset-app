@@ -54,8 +54,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   // 앱을 다시 열면 오늘 날짜로 갱신 → 그사이 지난 납입일이 자동 반영
   useEffect(() => {
-    const sub = AppState.addEventListener('change', (s) => { if (s === 'active') setNow(today()); });
-    return () => sub.remove();
+    const refresh = () => setNow((prev) => (today().getTime() === prev.getTime() ? prev : today()));
+    const sub = AppState.addEventListener('change', (s) => { if (s === 'active') refresh(); });
+    const timer = setInterval(refresh, 60_000);
+    return () => { sub.remove(); clearInterval(timer); };
   }, []);
 
   const value = useMemo<Store>(() => ({

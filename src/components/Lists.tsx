@@ -7,11 +7,15 @@ import { useStore } from '../store';
 import { useTheme } from '../theme';
 import { Card, Chevron, Logo } from './ui';
 
-function Bar({ ratio, color }: { ratio: number; color: string }) {
+/** 진행 막대 + 오른쪽에 'N/M회' */
+function Bar({ ratio, color, label }: { ratio: number; color: string; label?: string }) {
   const t = useTheme();
   return (
-    <View style={{ height: 4, backgroundColor: t.track, borderRadius: 4, overflow: 'hidden', marginTop: 4 }}>
-      <View style={{ height: 4, width: `${Math.max(0, Math.min(100, ratio * 100))}%`, backgroundColor: color }} />
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 3 }}>
+      <View style={{ flex: 1, height: 4, backgroundColor: t.track, borderRadius: 4, overflow: 'hidden' }}>
+        <View style={{ height: 4, width: `${Math.max(0, Math.min(100, ratio * 100))}%`, backgroundColor: color }} />
+      </View>
+      {label ? <Text style={{ fontSize: 11, color: t.muted, fontVariant: ['tabular-nums'] }}>{label}</Text> : null}
     </View>
   );
 }
@@ -85,12 +89,12 @@ function AssetRow({ a, last, onPress }: { a: Asset; last: boolean; onPress: () =
   const { now } = useStore();
   if (a.kind !== 'rec') return <ItemRow testID={`asset-${a.id}`} inst={a.inst} name={a.name} meta={SUB_NAME[a.sub]} value={won(a.amt)} onPress={onPress} last={last} />;
   const i = recInfo(a, now);
-  const meta = `월 ${man(a.monthly ?? 0)} · 매달 ${a.day}일 자동` + (i.totalN ? ` · ${i.paid}/${i.totalN}회` : ` · ${i.paid}회째`);
+  const meta = `월 ${man(a.monthly ?? 0)} · 매달 ${a.day}일` + (i.totalN ? '' : ` · ${i.paid}회째`);
   const end = parseDate(a.end);
   const sub = i.ended ? '만기 지남' : end ? `만기 ${ym(end)} · D-${i.dday}` : '만기 없음';
   return (
     <ItemRow testID={`asset-${a.id}`} inst={a.inst} name={a.name} meta={meta} value={won(i.balance)} sub={sub} onPress={onPress} last={last}
-      bar={i.totalN ? <Bar ratio={i.paid / i.totalN} color={t.chart.pension} /> : undefined} />
+      bar={i.totalN ? <Bar ratio={i.paid / i.totalN} color={t.chart.pension} label={`${i.paid}/${i.totalN}회`} /> : undefined} />
   );
 }
 
@@ -103,13 +107,13 @@ export function LoanList({ onEdit }: { onEdit: (l: Loan) => void }) {
       {loans.map((l, idx) => {
         const i = loanInfo(l, now);
         const end = parseDate(l.end);
-        const meta = l.monthly ? `월 ${man(l.monthly)} · 매달 ${l.day}일 자동 상환 · ${i.paid}/${i.totalN}회` : '만기 일시상환';
+        const meta = l.monthly ? `월 ${man(l.monthly)} · 매달 ${l.day}일 상환` : '만기 일시상환';
         const sub = i.done ? '상환 완료' : i.lumpAtEnd && end ? `만기 ${ym(end)} · ${man(i.lumpAtEnd)} 일시상환`
           : i.finish ? `완료 예정 ${ym(i.finish)}` : end ? `만기 ${ym(end)}` : undefined;
         return (
           <ItemRow key={l.id} testID={`loan-${l.id}`} inst={l.inst} name={l.name} meta={meta} value={won(i.balance)} sub={sub}
             last={idx === loans.length - 1} onPress={() => onEdit(l)}
-            bar={i.totalN ? <Bar ratio={1 - i.balance / (l.principal || 1)} color={t.down} /> : undefined} />
+            bar={i.totalN && !i.done ? <Bar ratio={1 - i.balance / (l.principal || 1)} color={t.down} label={`${i.paid}/${i.totalN}회`} /> : undefined} />
         );
       })}
     </Card>
@@ -124,21 +128,33 @@ export function MonthlyCard() {
   const outs = loans.map((l) => ({ l, i: loanInfo(l, now) })).filter((x) => x.i.thisPay)
     .map(({ l, i }) => ({ id: l.id, name: l.name, date: i.thisPay!.date, amt: l.monthly, done: i.doneThisMonth, skip: false, loan: true }));
   const list = [...ins, ...outs].sort((x, y) => x.date.getTime() - y.date.getTime());
-  const sum = list.reduce((s, x) => s + x.amt, 0);
-  const done = list.filter((x) => x.done && !x.skip).reduce((s, x) => s + x.amt, 0);
+  // 건너뛴 달은 합계에서 빼고, 납입(들어가는 돈)과 상환(나가는 돈)은 따로 더한다
+  const counted = list.filter((x) => !x.skip);
+  const inSum = counted.filter((x) => !x.loan).reduce((s, x) => s + x.amt, 0);
+  const outSum = counted.filter((x) => x.loan).reduce((s, x) => s + x.amt, 0);
+  const sum = inSum + outSum;
+  const done = counted.filter((x) => x.done).reduce((s, x) => s + x.amt, 0);
   const title = `${now.getMonth() + 1}월 ${outs.length ? '납입·상환' : '납입'}`;
 
   return (
     <View style={{ gap: 10 }}>
       <Text style={{ color: t.fg, fontSize: 19, fontWeight: '700', marginHorizontal: 4 }}>{title}</Text>
-      <Card testID="monthly">
+      <Card testID="monthly-card">
         {!list.length ? (
           <Text style={{ color: t.muted, textAlign: 'center', paddingVertical: 8 }}>매달 납입하는 자산이 없어요</Text>
         ) : (
           <>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: t.line }}>
-              <Text style={{ color: t.muted, fontSize: 13 }}>매달 {list.length}건</Text>
-              <Text style={{ color: t.fg, fontSize: 20, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{won(sum)}</Text>
+            <View style={{ paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: t.line, gap: 4 }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
+                <Text style={{ color: t.muted, fontSize: 13 }}>납입 {ins.filter((x) => !x.skip).length}건</Text>
+                <Text testID="monthly-in" style={{ color: t.fg, fontSize: 20, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{won(inSum)}</Text>
+              </View>
+              {outs.length > 0 && (
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
+                  <Text style={{ color: t.muted, fontSize: 13 }}>대출 상환 {outs.length}건</Text>
+                  <Text testID="monthly-out" style={{ color: t.down, fontSize: 16, fontWeight: '700', fontVariant: ['tabular-nums'] }}>−{won(outSum)}</Text>
+                </View>
+              )}
             </View>
             {list.map((x) => {
               const label = x.skip ? '이번 달 건너뜀' : `자동 ${x.loan ? '상환' : '납입'}${x.done ? '됨' : ' 예정'}`;

@@ -36,7 +36,7 @@ function Ring({ segs, r, w, total, color, track }: { segs: Seg[]; r: number; w: 
         const len = (s.sum / total) * C;
         const el = (
           <Circle key={s.key} cx={CX} cy={CX} r={r} fill="none" stroke={color(s.key)} strokeWidth={w}
-            strokeDasharray={`${Math.max(len - gap, 0.5)} ${C}`} strokeDashoffset={-off} />
+            strokeDasharray={`${Math.max(len - gap, 3)} ${C}`} strokeDashoffset={-off} />
         );
         off += len;
         return el;

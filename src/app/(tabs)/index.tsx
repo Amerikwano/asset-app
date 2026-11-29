@@ -53,9 +53,8 @@ export default function AssetsScreen() {
               </Pressable>
             </View>
           </Card>
-        ) : (
-          <MonthlyCard />
-        )}
+        ) : null}
+        {assets.length + loans.length > 0 && <MonthlyCard />}
 
         <SectionHead title="자산 목록" count={assets.length} onAdd={() => setAssetForm({ open: true, editing: null })} testID="add-asset" />
         <AssetGroups onEdit={(a) => setAssetForm({ open: true, editing: a })} />

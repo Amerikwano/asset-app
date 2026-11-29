@@ -219,7 +219,15 @@ export function SmsImport({ visible, onClose, onDone }: { visible: boolean; onCl
           ) : rows.map((x, i) => (
             <View key={i} style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
               <Text style={{ color: t.muted, fontSize: 12, width: 72 }}>{fmtD(parseDate(x.date)!).slice(5)} {x.time ?? ''}</Text>
-              <Text numberOfLines={2} style={{ flex: 1, color: t.fg, fontSize: 13 }}>{x.memo || '(내용 없음)'} · {x.category}{x.canceled ? ' · 취소' : ''}{x.dup ? ' · 이미 있음' : ''}</Text>
+              <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                <Text numberOfLines={1} style={{ color: x.dup ? t.muted : t.fg, fontSize: 13 }}>{x.memo || '(내용 없음)'}</Text>
+                {/* 분류와 표시는 따로 한 줄: 가게 이름이 길어도 '이미 있음'·'취소'가 보이게 */}
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4 }}>
+                  <Text style={{ color: t.muted, fontSize: 11 }}>{x.category}</Text>
+                  {x.canceled && <Text style={{ color: t.ok, fontSize: 11, fontWeight: '700' }}>승인취소</Text>}
+                  {x.dup && <Text testID="sms-dup" style={{ color: t.warn, fontSize: 11, fontWeight: '700' }}>이미 있음 · 건너뜀</Text>}
+                </View>
+              </View>
               <Text style={{ color: x.type === 'in' || x.amount < 0 ? t.ok : t.fg, fontSize: 13, fontWeight: '600', fontVariant: ['tabular-nums'] }}>
                 {x.type === 'in' || x.amount < 0 ? '+' : '−'}{won(Math.abs(x.amount))}
               </Text>

@@ -86,7 +86,7 @@ export function GoalSummary() {
     <Pressable testID="home-goal" onPress={go} accessibilityRole="button">
       <Card style={{ gap: 12 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
-          <Text style={{ flex: 1, color: t.fg, fontSize: 16, fontWeight: '700' }} numberOfLines={1}>{goal.name || '목표'} · {short(goal.amount)}</Text>
+          <Text style={{ flex: 1, color: t.fg, fontSize: 16, fontWeight: '700' }} numberOfLines={2}>{goal.name || '목표'} · {short(goal.amount)}</Text>
           <Text style={{ color: t.muted, fontSize: 12, flexShrink: 0, marginLeft: 8 }}>자세히 ›</Text>
         </View>
         <View>

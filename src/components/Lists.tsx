@@ -141,6 +141,11 @@ export function MonthlyCard() {
     .map(({ a, i }) => ({ id: a.id, name: a.name, date: i.thisMonth, amt: a.monthly ?? 0, done: i.doneThisMonth, skip: i.skippedThisMonth, loan: isCover(a), ins: isCover(a) }));
   const outs = loans.map((l) => ({ l, i: loanInfo(l, now) })).filter((x) => x.i.thisPay)
     .map(({ l, i }) => ({ id: l.id, name: l.name, date: i.thisPay!.date, amt: Math.min(l.monthly, Math.max(0, l.principal - l.monthly * (i.paid - (i.doneThisMonth ? 1 : 0)))), done: i.doneThisMonth, skip: false, loan: true, ins: false }));
+  // 이번 달이 만기인 대출: 만기에 한꺼번에 갚을 남은 금액도 나가는 돈으로
+  const lumps = loans.map((l) => ({ l, i: loanInfo(l, now), e: parseDate(l.end) }))
+    .filter((x) => x.e && x.e.getFullYear() === now.getFullYear() && x.e.getMonth() === now.getMonth() && x.i.lumpAtEnd > 0)
+    .map(({ l, i, e }) => ({ id: l.id + '-lump', name: `${l.name} 만기 상환`, date: e!, amt: i.lumpAtEnd, done: e! <= now, skip: false, loan: true, ins: false }));
+  outs.push(...lumps);
   const list = [...ins, ...outs].sort((x, y) => x.date.getTime() - y.date.getTime());
   // 건너뛴 달은 합계에서 빼고, 납입(들어가는 돈)과 상환(나가는 돈)은 따로 더한다
   const counted = list.filter((x) => !x.skip);

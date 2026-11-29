@@ -65,10 +65,15 @@ export function Input(props: TextInputProps) {
 }
 
 /** 금액 입력: 숫자만 받고 1,000 단위 쉼표 표시 */
-const QUICK: [string, number][] = [['+1만', 1e4], ['+10만', 1e5], ['+100만', 1e6], ['+1000만', 1e7]];
+export const QUICK: [string, number][] = [['+1만', 1e4], ['+10만', 1e5], ['+100만', 1e6], ['+1000만', 1e7]];
+/** 주식 주수처럼 작은 수 */
+export const QUICK_COUNT: [string, number][] = [['+1', 1], ['+10', 10], ['+100', 100], ['+1000', 1000]];
 
 /** 금액 입력: 숫자만 받고 1,000 단위 쉼표 표시. 칸을 누르면 아래에 +1만·+10만·+100만·+1000만·초기화 버튼 */
-export function MoneyInput({ value, onChange, placeholder, testID }: { value: number | null; onChange: (n: number | null) => void; placeholder?: string; testID?: string }) {
+export function MoneyInput({ value, onChange, placeholder, testID, steps = QUICK, resetTo = 0 }: {
+  value: number | null; onChange: (n: number | null) => void; placeholder?: string; testID?: string;
+  /** 빠른 입력 버튼 (null이면 없음) */ steps?: [string, number][] | null; /** 초기화 값 (기본 0원, 비우려면 null) */ resetTo?: number | null;
+}) {
   const t = useTheme();
   const [quick, setQuick] = useState(false);
   const inputStyle = useInputStyle();
@@ -104,18 +109,18 @@ export function MoneyInput({ value, onChange, placeholder, testID }: { value: nu
         inputMode="numeric"
         placeholder={placeholder}
       />
-      {quick && (
+      {quick && steps && (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-          {QUICK.map(([label, n]) => (
-            <Pressable key={label} testID={testID ? `${testID}-add-${n}` : undefined} accessibilityRole="button" accessibilityLabel={`${label}원 더하기`}
+          {steps.map(([label, n]) => (
+            <Pressable key={label} testID={testID ? `${testID}-add-${n}` : undefined} accessibilityRole="button" accessibilityLabel={`${label} 더하기`}
               onPressIn={keep} onPress={() => { keep(); onChange(Math.min((value ?? 0) + n, 1e13)); inputRef.current?.focus(); }}
               style={({ pressed }) => ({ flexGrow: 1, minWidth: 58, minHeight: 36, paddingHorizontal: 6, borderRadius: 8, borderWidth: 1, borderColor: t.line,
                 backgroundColor: pressed ? t.bg : t.card, alignItems: 'center', justifyContent: 'center' })}>
               <Text style={{ color: t.fg, fontSize: 13, fontWeight: '700' }}>{label}</Text>
             </Pressable>
           ))}
-          <Pressable testID={testID ? `${testID}-reset` : undefined} accessibilityRole="button" accessibilityLabel="0원으로 초기화"
-            onPressIn={keep} onPress={() => { keep(); onChange(0); inputRef.current?.focus(); }}
+          <Pressable testID={testID ? `${testID}-reset` : undefined} accessibilityRole="button" accessibilityLabel="초기화"
+            onPressIn={keep} onPress={() => { keep(); onChange(resetTo); inputRef.current?.focus(); }}
             style={({ pressed }) => ({ flexGrow: 1, minWidth: 58, minHeight: 36, paddingHorizontal: 6, borderRadius: 8, borderWidth: 1, borderColor: t.line,
               backgroundColor: pressed ? t.bg : t.card, alignItems: 'center', justifyContent: 'center' })}>
             <Text style={{ color: t.muted, fontSize: 13 }}>초기화</Text>

@@ -63,10 +63,10 @@ export default function GoalsScreen() {
           </Row>
           <Row>
             <Field label="월 실수령액(원)">
-              <MoneyInput testID="goal-salary" value={g.salary} onChange={(salary) => set({ salary })} placeholder="선택" />
+              <MoneyInput testID="goal-salary" value={g.salary} onChange={(salary) => set({ salary })} placeholder="선택" resetTo={null} />
             </Field>
             <Field label="한 달 생활비(원)">
-              <MoneyInput testID="goal-spend" value={g.spend} onChange={(spend) => set({ spend })} placeholder="선택" />
+              <MoneyInput testID="goal-spend" value={g.spend} onChange={(spend) => set({ spend })} placeholder="선택" resetTo={null} />
             </Field>
           </Row>
           {(guess.salary || guess.spend) && (g.salary == null || g.spend == null) ? (

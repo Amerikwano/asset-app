@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SUB_NAME, type SubKey } from '../data/categories';
 import { ALLOW, instOf } from '../data/institutions';
@@ -33,12 +33,14 @@ export function CenterModal({ visible, onClose, title, children, footer, testID 
   const t = useTheme();
   const inset = useSafeAreaInsets();
   const area = useVisibleArea();
+  const { height } = useWindowDimensions();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <Pressable onPress={onClose} accessibilityLabel="닫기"
-          style={[{ flex: 1, backgroundColor: t.scrim, justifyContent: 'center', alignItems: 'center',
-            paddingTop: inset.top + 16, paddingBottom: inset.bottom + 16, paddingHorizontal: 16 },
+          // 가운데 정렬이면 내용이 늘어날 때마다 팝업이 다시 맞춰져 버튼이 손가락 밑에서 움직인다 → 위쪽에서 시작하게 고정
+          style={[{ flex: 1, backgroundColor: t.scrim, justifyContent: 'flex-start', alignItems: 'center',
+            paddingTop: inset.top + Math.round(height * 0.08), paddingBottom: inset.bottom + 16, paddingHorizontal: 16 },
             area && { position: 'absolute', left: 0, right: 0, top: area.top, height: area.height, flex: undefined, paddingTop: 8, paddingBottom: 8 }]}>
           <Pressable testID={testID} onPress={() => {}} style={{ width: '100%', maxWidth: 440, maxHeight: '100%', backgroundColor: t.card, borderRadius: 20, overflow: 'hidden' }}>
             <ScrollView contentContainerStyle={{ padding: 18, gap: 10 }} keyboardShouldPersistTaps="handled" bounces={false}>

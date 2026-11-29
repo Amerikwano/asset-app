@@ -3,7 +3,7 @@ import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-nati
 import { won } from '../logic/format';
 import { holdingValue, holdingsCost, holdingsValue, loadStockList, searchStocks, type Holding, type Prices, type StockRow } from '../logic/stocks';
 import { useTheme } from '../theme';
-import { Btn, Field, Input, MoneyInput, Row } from './ui';
+import { Btn, Field, Input, MoneyInput, QUICK_COUNT, Row } from './ui';
 
 const pct = (v: number, cost: number) => (cost ? ((v - cost) / cost) * 100 : 0);
 
@@ -26,7 +26,7 @@ function StockPicker({ onAdd, onCancel, onManual }: { onAdd: (h: Holding, price:
         <Text style={{ color: t.fg, fontSize: 15, fontWeight: '700' }}>{pick[1]} <Text style={{ color: t.muted, fontSize: 12, fontWeight: '400' }}>{pick[0]} · {pick[2]}</Text></Text>
         <Text style={{ color: t.muted, fontSize: 12 }}>현재가(최근 종가) {won(pick[3])}</Text>
         <Row>
-          <Field label="몇 주"><MoneyInput testID="stock-qty" value={qty} onChange={setQty} placeholder="10" /></Field>
+          <Field label="몇 주"><MoneyInput testID="stock-qty" value={qty} onChange={setQty} placeholder="10" steps={QUICK_COUNT} /></Field>
           <Field label="1주 매수 단가(원)"><MoneyInput testID="stock-buy" value={buy} onChange={setBuy} placeholder={pick[3].toLocaleString('ko-KR')} /></Field>
         </Row>
         <View style={{ flexDirection: 'row', gap: 8 }}>

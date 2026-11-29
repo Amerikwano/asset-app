@@ -13,9 +13,12 @@ const tags = [
   '<meta name="apple-mobile-web-app-title" content="내 자산"/>',
   '<meta name="apple-mobile-web-app-capable" content="yes"/>',
   '<meta name="theme-color" content="#0f1b3d"/>',
+  '<meta name="google" content="notranslate"/>',
 ].join('');
 const file = new URL('index.html', dist);
 let html = readFileSync(file, 'utf8').replace(/<link rel="icon"[^>]*>/, '');
+// 한국어 페이지로 표시해서 크롬이 '번역하시겠습니까?'를 띄우지 않게
+html = html.replace(/<html[^>]*>/, '<html lang="ko" translate="no">');
 html = html.replace('</head>', `${tags}</head>`);
 writeFileSync(file, html);
 console.log(`web icons added (v=${v})`);

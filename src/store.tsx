@@ -2,6 +2,8 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { AppState } from 'react-native';
 import { load, save } from './storage';
 import { today, type Asset, type Loan } from './logic/schedule';
+import type { Tx } from './logic/sms';
+import type { Goal } from './logic/goal';
 
 export const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
@@ -23,6 +25,13 @@ type Store = {
   now: Date;
   assets: Asset[];
   loans: Loan[];
+  txs: Tx[];
+  goal: Goal | null;
+  saveTx: (t: Tx) => void;
+  removeTx: (id: string) => void;
+  /** 문자에서 읽은 내역 추가. 이미 넣은 문자는 건너뛰고 새로 넣은 개수를 돌려준다 */
+  addTxs: (list: Tx[]) => number;
+  saveGoal: (g: Goal | null) => void;
   saveAsset: (a: Asset) => void;
   removeAsset: (id: string) => void;
   saveLoan: (l: Loan) => void;
@@ -39,18 +48,24 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [assets, setAssets] = useState<Asset[]>([]);
   const [loans, setLoans] = useState<Loan[]>([]);
+  const [txs, setTxs] = useState<Tx[]>([]);
+  const [goal, setGoal] = useState<Goal | null>(null);
   const [now, setNow] = useState(today);
 
   useEffect(() => {
     (async () => {
       setAssets(await load<Asset[]>('assets', []));
       setLoans(await load<Loan[]>('loans', []));
+      setTxs(await load<Tx[]>('txs', []));
+      setGoal(await load<Goal | null>('goal', null));
       setReady(true);
     })();
   }, []);
 
   useEffect(() => { if (ready) save('assets', assets); }, [assets, ready]);
   useEffect(() => { if (ready) save('loans', loans); }, [loans, ready]);
+  useEffect(() => { if (ready) save('txs', txs); }, [txs, ready]);
+  useEffect(() => { if (ready) save('goal', goal); }, [goal, ready]);
 
   // 앱을 다시 열면 오늘 날짜로 갱신 → 그사이 지난 납입일이 자동 반영
   useEffect(() => {
@@ -61,13 +76,22 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<Store>(() => ({
-    ready, now, assets, loans,
+    ready, now, assets, loans, txs, goal,
+    saveTx: (t) => setTxs((p) => upsert(p, t)),
+    removeTx: (id) => setTxs((p) => p.filter((x) => x.id !== id)),
+    addTxs: (list) => {
+      const keys = new Set(txs.map((x) => x.key).filter(Boolean));
+      const fresh = list.filter((x) => !x.key || !keys.has(x.key));
+      if (fresh.length) setTxs((p) => [...p, ...fresh]);
+      return fresh.length;
+    },
+    saveGoal: setGoal,
     saveAsset: (a) => setAssets((p) => upsert(p, a)),
     removeAsset: (id) => setAssets((p) => p.filter((x) => x.id !== id)),
     saveLoan: (l) => setLoans((p) => upsert(p, l)),
     removeLoan: (id) => setLoans((p) => p.filter((x) => x.id !== id)),
     fillSample: () => setAssets(SAMPLE_ASSETS.map((a) => ({ ...a, id: newId() }))),
-  }), [ready, now, assets, loans]);
+  }), [ready, now, assets, loans, txs, goal]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

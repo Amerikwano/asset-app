@@ -1,0 +1,278 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Platform, Pressable, Text, View } from 'react-native';
+import { fmtD, short, won } from '../logic/format';
+import { parseDate, toISO } from '../logic/schedule';
+import { IN_CATEGORIES, OUT_CATEGORIES, parseMany, type Tx, type TxType } from '../logic/sms';
+import { newId, useStore } from '../store';
+import { useTheme } from '../theme';
+import { DateField } from './DateField';
+import { CenterModal, ErrorText } from './Forms';
+import { Btn, Card, Field, Input, MoneyInput, Row, Seg } from './ui';
+
+export const monthKeyOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+
+/** 그 달의 수입·지출 합계와 분류별 지출 */
+export function useMonthSummary(month: string) {
+  const { txs } = useStore();
+  return useMemo(() => {
+    const list = txs.filter((x) => x.date.startsWith(month)).sort((a, b) => (b.date + (b.time ?? '')).localeCompare(a.date + (a.time ?? '')));
+    const income = list.filter((x) => x.type === 'in').reduce((t, x) => t + x.amount, 0);
+    const spend = list.filter((x) => x.type === 'out').reduce((t, x) => t + x.amount, 0);
+    const byCat = new Map<string, number>();
+    list.filter((x) => x.type === 'out').forEach((x) => byCat.set(x.category, (byCat.get(x.category) ?? 0) + x.amount));
+    const cats = [...byCat.entries()].filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+    return { list, income, spend, cats };
+  }, [txs, month]);
+}
+
+/** 이번 달 수입·지출 요약 (가계부 화면·홈 화면에서 같이 씀) */
+export function MonthTotals({ month, compact }: { month: string; compact?: boolean }) {
+  const t = useTheme();
+  const { income, spend, cats } = useMonthSummary(month);
+  const left = income - spend;
+  const max = cats[0]?.[1] ?? 1;
+  return (
+    <View style={{ gap: 14 }}>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        {([['수입', income, t.ok], ['지출', spend, t.up], ['남은 돈', left, left >= 0 ? t.fg : t.up]] as const).map(([k, v, c]) => (
+          <View key={k} style={{ flex: 1, backgroundColor: t.bg, borderRadius: 12, padding: 12, gap: 4 }}>
+            <Text style={{ color: t.muted, fontSize: 12 }}>{k}</Text>
+            <Text testID={`ledger-${k}`} numberOfLines={1} adjustsFontSizeToFit style={{ color: c, fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{compact ? short(v) : won(v)}</Text>
+          </View>
+        ))}
+      </View>
+      {cats.length > 0 && (
+        <View style={{ gap: 8 }}>
+          {cats.slice(0, compact ? 3 : 8).map(([c, v]) => (
+            <View key={c} style={{ gap: 4 }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                <Text style={{ color: t.fg, fontSize: 13 }}>{c}</Text>
+                <Text style={{ color: t.muted, fontSize: 13, fontVariant: ['tabular-nums'] }}>{won(v)} · {spend ? Math.round((v / spend) * 100) : 0}%</Text>
+              </View>
+              <View style={{ height: 6, borderRadius: 3, backgroundColor: t.track, overflow: 'hidden' }}>
+                <View style={{ height: 6, width: `${(v / max) * 100}%`, backgroundColor: t.up }} />
+              </View>
+            </View>
+          ))}
+        </View>
+      )}
+    </View>
+  );
+}
+
+/** 날짜별 내역 목록 */
+export function TxList({ list, onEdit }: { list: Tx[]; onEdit: (x: Tx) => void }) {
+  const t = useTheme();
+  const days = useMemo(() => {
+    const m = new Map<string, Tx[]>();
+    list.forEach((x) => m.set(x.date, [...(m.get(x.date) ?? []), x]));
+    return [...m.entries()];
+  }, [list]);
+  if (!list.length) return <Card><Text style={{ color: t.muted, textAlign: 'center', paddingVertical: 8 }}>이 달 내역이 없어요</Text></Card>;
+  return (
+    <Card style={{ padding: 0 }}>
+      {days.map(([day, items], di) => {
+        const d = parseDate(day)!;
+        const net = items.reduce((s, x) => s + (x.type === 'in' ? x.amount : -x.amount), 0);
+        return (
+          <View key={day} style={di ? { borderTopWidth: 1, borderTopColor: t.line } : undefined}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingTop: 12, paddingHorizontal: 20 }}>
+              <Text style={{ color: t.muted, fontSize: 12 }}>{d.getMonth() + 1}월 {d.getDate()}일 {'일월화수목금토'[d.getDay()]}요일</Text>
+              <Text style={{ color: t.muted, fontSize: 12, fontVariant: ['tabular-nums'] }}>{net >= 0 ? '+' : '−'}{won(Math.abs(net))}</Text>
+            </View>
+            {items.map((x) => (
+              <Pressable key={x.id} testID={`tx-${x.id}`} onPress={() => onEdit(x)} accessibilityRole="button"
+                style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 20, opacity: pressed ? 0.6 : 1 })}>
+                <View style={{ width: 36, height: 36, borderRadius: 10, backgroundColor: x.type === 'in' ? 'rgba(31,157,85,0.14)' : 'rgba(217,69,43,0.12)', alignItems: 'center', justifyContent: 'center' }}>
+                  <Text style={{ fontSize: 11, fontWeight: '700', color: x.type === 'in' ? t.ok : t.up }}>{x.category.slice(0, 2)}</Text>
+                </View>
+                <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                  <Text numberOfLines={1} style={{ color: t.fg, fontSize: 15 }}>{x.memo || x.category}</Text>
+                  <Text numberOfLines={1} style={{ color: t.muted, fontSize: 12 }}>
+                    {[x.category, x.time, x.from, x.source === 'sms' ? '문자' : null].filter(Boolean).join(' · ')}
+                  </Text>
+                </View>
+                <Text style={{ color: x.type === 'in' ? t.ok : t.fg, fontSize: 15, fontWeight: '600', fontVariant: ['tabular-nums'] }}>
+                  {x.type === 'in' ? '+' : '−'}{won(Math.abs(x.amount))}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        );
+      })}
+    </Card>
+  );
+}
+
+/* ---------------------------- 직접 추가·수정 ---------------------------- */
+
+type Draft = { type: TxType; amount: number | null; date: string; category: string; memo: string };
+
+export function TxForm({ visible, editing, onClose }: { visible: boolean; editing: Tx | null; onClose: () => void }) {
+  const t = useTheme();
+  const { now, saveTx, removeTx } = useStore();
+  const [f, setF] = useState<Draft>({ type: 'out', amount: null, date: '', category: '식비', memo: '' });
+  const [error, setError] = useState('');
+  const [confirmDel, setConfirmDel] = useState(false);
+
+  useEffect(() => {
+    if (!visible) return;
+    setF(editing ? { type: editing.type, amount: Math.abs(editing.amount), date: editing.date, category: editing.category, memo: editing.memo }
+      : { type: 'out', amount: null, date: toISO(now), category: '식비', memo: '' });
+    setError(''); setConfirmDel(false);
+  }, [visible, editing, now]);
+
+  const set = (p: Partial<Draft>) => { setF((x) => ({ ...x, ...p })); setError(''); };
+  const cats = f.type === 'in' ? IN_CATEGORIES : OUT_CATEGORIES;
+
+  const submit = () => {
+    if (!f.amount) return setError('금액을 입력해 주세요');
+    if (!f.date) return setError('날짜를 선택해 주세요');
+    const sign = editing && editing.amount < 0 ? -1 : 1; // 취소 내역은 음수 유지
+    saveTx({ ...(editing ?? { id: newId(), source: 'manual' as const }), type: f.type, amount: sign * f.amount, date: f.date, category: f.category, memo: f.memo.trim() });
+    onClose();
+  };
+
+  const footer = confirmDel ? (
+    <>
+      <Btn title="취소" onPress={() => setConfirmDel(false)} />
+      <Btn testID="confirm-delete" title="정말 삭제" kind="danger" onPress={() => { if (editing) removeTx(editing.id); onClose(); }} />
+    </>
+  ) : (
+    <>
+      {editing && <Btn testID="delete" title="삭제" kind="danger" onPress={() => setConfirmDel(true)} />}
+      <Btn testID="cancel" title="취소" onPress={onClose} />
+      <Btn testID="save" title="저장" kind="primary" onPress={submit} />
+    </>
+  );
+
+  return (
+    <CenterModal testID="tx-form" visible={visible} onClose={onClose} title={editing ? '내역 수정' : '내역 추가'} footer={footer}>
+      <Seg fill testID="tx-type" value={f.type} onChange={(type) => set({ type, category: type === 'in' ? '월급' : '식비' })}
+        options={[{ key: 'out', label: '지출' }, { key: 'in', label: '수입' }]} />
+      <Row>
+        <Field label="금액(원)"><MoneyInput testID="tx-amount" value={f.amount} onChange={(amount) => set({ amount })} placeholder="0" /></Field>
+        <Field label="날짜"><DateField testID="tx-date" value={f.date} onChange={(date) => set({ date })} /></Field>
+      </Row>
+      <Field label={f.type === 'in' ? '보낸 곳·내용' : '사용한 곳·내용'}>
+        <Input testID="tx-memo" value={f.memo} onChangeText={(memo) => set({ memo })} placeholder={f.type === 'in' ? '예: 회사 급여' : '예: 스타벅스'} />
+      </Field>
+      <Field label="분류">
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+          {cats.map((c) => {
+            const on = c === f.category;
+            return (
+              <Pressable key={c} testID={`cat-${c}`} onPress={() => set({ category: c })}
+                style={{ paddingVertical: 8, paddingHorizontal: 12, borderRadius: 99, backgroundColor: on ? t.accent : t.bg }}>
+                <Text style={{ color: on ? t.accentFg : t.fg, fontSize: 13 }}>{c}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </Field>
+      <ErrorText>{error}</ErrorText>
+    </CenterModal>
+  );
+}
+
+/* ---------------------------- 문자 붙여넣기 ---------------------------- */
+
+export function SmsImport({ visible, onClose, onDone }: { visible: boolean; onClose: () => void; onDone: (added: number, month?: string) => void }) {
+  const t = useTheme();
+  const { now, addTxs } = useStore();
+  const [text, setText] = useState('');
+  useEffect(() => { if (visible) setText(''); }, [visible]);
+  const parsed = useMemo(() => (text.trim() ? parseMany(text, now) : []), [text, now]);
+
+  const add = () => {
+    const n = addTxs(parsed.map(({ canceled: _c, ...x }) => ({ ...x, id: newId() })));
+    onDone(n, parsed[0]?.date.slice(0, 7));
+    onClose();
+  };
+
+  const footer = (
+    <>
+      <Btn testID="cancel" title="취소" onPress={onClose} />
+      <Btn testID="sms-add" title={parsed.length ? `${parsed.length}건 추가` : '추가'} kind="primary" onPress={() => parsed.length && add()} />
+    </>
+  );
+
+  return (
+    <CenterModal testID="sms-import" visible={visible} onClose={onClose} title="문자로 추가" footer={footer}>
+      <Text style={{ color: t.muted, fontSize: 13, lineHeight: 19 }}>
+        카드 승인·은행 입출금 문자를 복사해서 붙여 넣으세요. 여러 개를 한 번에 붙여 넣어도 돼요(문자 사이에 빈 줄).
+      </Text>
+      <Input testID="sms-text" value={text} onChangeText={setText} multiline placeholder={'[Web발신]\n신한카드(1234)승인 홍*동 12,500원(일시불)11/29 12:34 스타벅스'}
+        style={{ height: 140, paddingTop: 10, textAlignVertical: 'top', fontSize: 14 }} />
+      {text.trim() !== '' && (
+        <View style={{ backgroundColor: t.bg, borderRadius: 12, padding: 12, gap: 8 }}>
+          {!parsed.length ? (
+            <Text style={{ color: t.up, fontSize: 13 }}>결제나 입금 문자를 찾지 못했어요. 금액과 '승인'·'입금' 같은 말이 들어 있는지 확인해 주세요.</Text>
+          ) : parsed.map((x, i) => (
+            <View key={i} style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+              <Text style={{ color: t.muted, fontSize: 12, width: 72 }}>{fmtD(parseDate(x.date)!).slice(5)} {x.time ?? ''}</Text>
+              <Text numberOfLines={1} style={{ flex: 1, color: t.fg, fontSize: 13 }}>{x.memo || '(내용 없음)'} · {x.category}{x.canceled ? ' · 취소' : ''}</Text>
+              <Text style={{ color: x.type === 'in' ? t.ok : t.fg, fontSize: 13, fontWeight: '600', fontVariant: ['tabular-nums'] }}>
+                {x.type === 'in' ? '+' : '−'}{won(Math.abs(x.amount))}
+              </Text>
+            </View>
+          ))}
+        </View>
+      )}
+    </CenterModal>
+  );
+}
+
+/* ---------------------------- 자동으로 받기 안내 ---------------------------- */
+
+export const WEB_SMS_URL = 'https://amerikwano.github.io/asset-app/sms?text=';
+export const APP_SMS_URL = 'assetapp://sms?text=';
+
+export function AutoGuide() {
+  const t = useTheme();
+  const [open, setOpen] = useState<'ios' | 'android' | null>(null);
+  const step = (n: number, s: string) => (
+    <View key={n} style={{ flexDirection: 'row', gap: 8 }}>
+      <Text style={{ color: t.muted, fontSize: 13, width: 16 }}>{n}.</Text>
+      <Text style={{ flex: 1, color: t.fg, fontSize: 13, lineHeight: 19 }}>{s}</Text>
+    </View>
+  );
+  const url = Platform.OS === 'web' ? WEB_SMS_URL : APP_SMS_URL;
+  return (
+    <Card style={{ gap: 10 }}>
+      <Text style={{ color: t.fg, fontSize: 16, fontWeight: '700' }}>문자 오면 자동으로 채우기</Text>
+      <Text style={{ color: t.muted, fontSize: 13, lineHeight: 19 }}>
+        휴대폰 자동화 기능이 카드·은행 문자를 받으면 이 앱 주소로 문자를 넘겨줘요. 앱이 열리면서 내역이 바로 추가되고, 같은 문자는 두 번 들어가지 않아요.
+      </Text>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <Seg testID="guide" value={open ?? ('none' as never)} onChange={(k) => setOpen((x) => (x === k ? null : k))}
+          options={[{ key: 'ios', label: '아이폰 설정 방법' }, { key: 'android', label: '안드로이드 설정 방법' }]} fill />
+      </View>
+      {open === 'ios' && (
+        <View style={{ gap: 6 }}>
+          {step(1, "'단축어' 앱 → 아래 '자동화' → '+' → '메시지'를 고르세요.")}
+          {step(2, "'메시지 포함'에 '승인'(카드)이나 '입금'(은행)을 넣고, '즉시 실행'을 켜세요. 승인·입금은 자동화를 하나씩 만들면 돼요.")}
+          {step(3, "동작 추가 → 'URL'을 고르고 아래 주소 뒤에 '단축어 입력'(메시지 내용)을 붙이세요. 그다음 'URL 인코딩' → 'URL 열기'를 추가하세요.")}
+          {step(4, '카드 문자가 오면 앱이 잠깐 열리면서 가계부에 추가돼요.')}
+        </View>
+      )}
+      {open === 'android' && (
+        <View style={{ gap: 6 }}>
+          {step(1, "Play 스토어에서 'MacroDroid'(무료)를 설치하세요.")}
+          {step(2, "매크로 추가 → 트리거 'SMS 수신' → 내용에 '승인' 또는 '입금' 포함으로 정하세요.")}
+          {step(3, "액션 'URL 열기(웹사이트 열기)'에 아래 주소를 넣고 끝에 매직 텍스트 '[sms_message]'를 붙이세요(URL 인코딩 켜기).")}
+          {step(4, '카드 문자가 오면 앱이 열리면서 가계부에 추가돼요.')}
+        </View>
+      )}
+      {open && (
+        <View style={{ backgroundColor: t.bg, borderRadius: 10, padding: 10, gap: 4 }}>
+          <Text style={{ color: t.muted, fontSize: 12 }}>넘겨줄 주소</Text>
+          <Text selectable testID="sms-url" style={{ color: t.fg, fontSize: 13, fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }) }}>{url}</Text>
+          {Platform.OS !== 'web' && (
+            <Text style={{ color: t.muted, fontSize: 12 }}>설치한 앱이 없으면(Expo Go로 쓰는 중) 웹 주소를 쓰세요: {WEB_SMS_URL}</Text>
+          )}
+        </View>
+      )}
+    </Card>
+  );
+}

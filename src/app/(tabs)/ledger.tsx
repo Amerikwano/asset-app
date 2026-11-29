@@ -1,5 +1,80 @@
-import { ComingSoon } from '../../components/ComingSoon';
+import { useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AutoGuide, MonthTotals, SmsImport, TxForm, TxList, monthKeyOf, useMonthSummary } from '../../components/Ledger';
+import { useNavScroll, useNavSpace } from '../../components/TabChrome';
+import { Card } from '../../components/ui';
+import type { Tx } from '../../logic/sms';
+import { useStore } from '../../store';
+import { useTheme } from '../../theme';
 
-export default function Ledger() {
-  return <ComingSoon title="가계부" desc="수입과 지출 기록이 여기에 나와요" />;
+const shift = (month: string, n: number) => {
+  const [y, m] = month.split('-').map(Number);
+  return monthKeyOf(new Date(y, m - 1 + n, 1));
+};
+
+export default function LedgerScreen() {
+  const t = useTheme();
+  const inset = useSafeAreaInsets();
+  const onScroll = useNavScroll();
+  const navSpace = useNavSpace();
+  const { now } = useStore();
+  const params = useLocalSearchParams<{ added?: string; month?: string }>();
+  const [month, setMonth] = useState(monthKeyOf(now));
+  const [form, setForm] = useState<{ open: boolean; editing: Tx | null }>({ open: false, editing: null });
+  const [smsOpen, setSmsOpen] = useState(false);
+  const [notice, setNotice] = useState('');
+  const { list } = useMonthSummary(month);
+
+  // 문자 자동 연결로 들어왔을 때 결과 안내
+  useEffect(() => {
+    if (params.month) setMonth(params.month);
+    if (params.added != null) setNotice(+params.added ? `문자에서 ${params.added}건을 추가했어요` : '이미 추가된 문자예요');
+  }, [params.added, params.month]);
+
+  const [y, m] = month.split('-').map(Number);
+  const isNow = month === monthKeyOf(now);
+
+  return (
+    <View style={{ flex: 1, backgroundColor: t.bg }}>
+      <ScrollView onScroll={onScroll} scrollEventThrottle={16}
+        contentContainerStyle={{ paddingTop: inset.top + 12, paddingBottom: navSpace + 16, paddingHorizontal: 16, gap: 18, maxWidth: 480, width: '100%', alignSelf: 'center' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginHorizontal: 4 }}>
+          <Text style={{ color: t.fg, fontSize: 22, fontWeight: '700' }}>가계부</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+            <Pressable testID="prev-month" onPress={() => setMonth(shift(month, -1))} hitSlop={8} style={{ padding: 8 }}><Text style={{ color: t.fg, fontSize: 18 }}>‹</Text></Pressable>
+            <Text testID="month" style={{ color: t.fg, fontSize: 16, fontWeight: '600', minWidth: 92, textAlign: 'center' }}>{y}년 {m}월</Text>
+            <Pressable testID="next-month" onPress={() => !isNow && setMonth(shift(month, 1))} hitSlop={8} style={{ padding: 8, opacity: isNow ? 0.3 : 1 }}><Text style={{ color: t.fg, fontSize: 18 }}>›</Text></Pressable>
+          </View>
+        </View>
+
+        {notice ? (
+          <Pressable onPress={() => setNotice('')} style={{ backgroundColor: t.card, borderRadius: 12, padding: 12, borderLeftWidth: 4, borderLeftColor: t.ok }}>
+            <Text testID="notice" style={{ color: t.fg, fontSize: 14 }}>{notice}</Text>
+          </Pressable>
+        ) : null}
+
+        <Card><MonthTotals month={month} /></Card>
+
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <Pressable testID="add-tx" onPress={() => setForm({ open: true, editing: null })}
+            style={{ flex: 1, backgroundColor: t.accent, borderRadius: 12, paddingVertical: 13, alignItems: 'center' }}>
+            <Text style={{ color: t.accentFg, fontWeight: '700' }}>+ 직접 추가</Text>
+          </Pressable>
+          <Pressable testID="open-sms" onPress={() => setSmsOpen(true)}
+            style={{ flex: 1, backgroundColor: t.card, borderRadius: 12, paddingVertical: 13, alignItems: 'center' }}>
+            <Text style={{ color: t.fg, fontWeight: '700' }}>문자 붙여넣기</Text>
+          </Pressable>
+        </View>
+
+        <TxList list={list} onEdit={(x) => setForm({ open: true, editing: x })} />
+        <AutoGuide />
+      </ScrollView>
+
+      <TxForm visible={form.open} editing={form.editing} onClose={() => setForm({ open: false, editing: null })} />
+      <SmsImport visible={smsOpen} onClose={() => setSmsOpen(false)}
+        onDone={(n, mo) => { setNotice(n ? `문자에서 ${n}건을 추가했어요` : '이미 추가된 문자예요'); if (mo) setMonth(mo); }} />
+    </View>
+  );
 }

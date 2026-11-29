@@ -31,7 +31,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types src/logic/schedule.test.ts",
+    "test": "node --experimental-strip-types --no-warnings src/logic/schedule.test.ts && node --experimental-strip-types --no-warnings src/logic/sms.test.ts && node --experimental-strip-types --no-warnings src/logic/goal.test.ts",
     "export:web": "expo export --platform web"
   },
   "private": true

@@ -12,7 +12,7 @@ import { CategoryPanel, DayPanel, InstitutionPanel } from './Pickers';
 import { Btn, Field, Input, Logo, MoneyInput, Preview, Row, Seg, SelectButton } from './ui';
 
 /** 화면 가운데에 뜨는 팝업. 내용이 길면 화면 높이까지 늘어나고 그 안에서 스크롤 */
-function CenterModal({ visible, onClose, title, children, footer, testID }: {
+export function CenterModal({ visible, onClose, title, children, footer, testID }: {
   visible: boolean; onClose: () => void; title: string; children: ReactNode; footer: ReactNode; testID?: string;
 }) {
   const t = useTheme();
@@ -36,7 +36,7 @@ function CenterModal({ visible, onClose, title, children, footer, testID }: {
   );
 }
 
-function ErrorText({ children }: { children?: string }) {
+export function ErrorText({ children }: { children?: string }) {
   const t = useTheme();
   return children ? <Text testID="form-error" style={{ color: t.up, fontSize: 13 }}>{children}</Text> : null;
 }

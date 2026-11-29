@@ -8,7 +8,7 @@ import { Btn, Field, Input, MoneyInput, Row } from './ui';
 const pct = (v: number, cost: number) => (cost ? ((v - cost) / cost) * 100 : 0);
 
 /** 종목 검색 목록 → 고르면 주수·매수 단가 입력 */
-function StockPicker({ onAdd, onCancel }: { onAdd: (h: Holding, price: number) => void; onCancel: () => void }) {
+function StockPicker({ onAdd, onCancel, onManual }: { onAdd: (h: Holding, price: number) => void; onCancel: () => void; onManual: () => void }) {
   const t = useTheme();
   const [items, setItems] = useState<StockRow[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -57,6 +57,9 @@ function StockPicker({ onAdd, onCancel }: { onAdd: (h: Holding, price: number) =
         ))}
         {items && !found.length && <Text style={{ color: t.muted, fontSize: 13, padding: 8 }}>찾는 종목이 없어요</Text>}
       </ScrollView>
+      <Pressable testID="picker-manual" onPress={onManual} style={{ paddingVertical: 6 }}>
+        <Text style={{ color: t.down, fontSize: 13, textAlign: 'center' }}>목록에 없으면 펀드·채권 직접 입력 ›</Text>
+      </Pressable>
       <Btn title="닫기" onPress={onCancel} />
     </View>
   );
@@ -127,7 +130,7 @@ export function HoldingsEditor({ holdings, onChange, cash, onCash, prices, onPri
         );
       })}
       {adding ? (
-        <StockPicker onCancel={() => setAdding(false)}
+        <StockPicker onCancel={() => setAdding(false)} onManual={() => { setAdding(false); setManual(true); }}
           onAdd={(h, price) => {
             onPrice({ [h.code]: price }); // 새로 고른 종목도 현재가로 평가
             // 같은 종목이면 주수를 합치고 단가는 평균으로

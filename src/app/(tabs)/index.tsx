@@ -1,0 +1,75 @@
+import { useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AssetForm, LoanForm } from '../../components/Forms';
+import { AssetGroups, LoanList, MonthlyCard } from '../../components/Lists';
+import { Summary } from '../../components/Summary';
+import { Card } from '../../components/ui';
+import type { Asset, Loan } from '../../logic/schedule';
+import { useStore } from '../../store';
+import { useTheme } from '../../theme';
+
+function SectionHead({ title, count, onAdd, testID }: { title: string; count?: number; onAdd?: () => void; testID?: string }) {
+  const t = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginHorizontal: 4 }}>
+      <Text style={{ color: t.fg, fontSize: 19, fontWeight: '700' }}>
+        {title}{count ? <Text style={{ color: t.muted, fontWeight: '500', fontSize: 16 }}>  {count}개</Text> : null}
+      </Text>
+      {onAdd && (
+        <Pressable testID={testID} onPress={onAdd} hitSlop={10} accessibilityRole="button">
+          <Text style={{ color: t.muted, fontSize: 14 }}>+ 추가</Text>
+        </Pressable>
+      )}
+    </View>
+  );
+}
+
+export default function AssetsScreen() {
+  const t = useTheme();
+  const inset = useSafeAreaInsets();
+  const { ready, assets, loans, fillSample } = useStore();
+  const [assetForm, setAssetForm] = useState<{ open: boolean; editing: Asset | null }>({ open: false, editing: null });
+  const [loanForm, setLoanForm] = useState<{ open: boolean; editing: Loan | null }>({ open: false, editing: null });
+
+  if (!ready) return <View style={{ flex: 1, backgroundColor: t.bg, justifyContent: 'center' }}><ActivityIndicator /></View>;
+
+  return (
+    <View style={{ flex: 1, backgroundColor: t.bg }}>
+      <ScrollView contentContainerStyle={{ paddingTop: inset.top + 12, paddingBottom: 32, paddingHorizontal: 16, gap: 18, maxWidth: 480, width: '100%', alignSelf: 'center' }}>
+        <Text style={{ color: t.fg, fontSize: 22, fontWeight: '700', marginHorizontal: 4 }}>자산</Text>
+        <Summary />
+
+        {assets.length === 0 ? (
+          <Card style={{ alignItems: 'center', gap: 10 }}>
+            <Text style={{ color: t.fg, fontSize: 16, fontWeight: '600' }}>아직 등록한 자산이 없어요</Text>
+            <Text style={{ color: t.muted, fontSize: 13, textAlign: 'center' }}>통장, 적금, 연금, 주식 계좌를 추가해 보세요.{'\n'}매달 넣는 돈은 한 번 설정하면 그날마다 자동으로 반영돼요.</Text>
+            <View style={{ flexDirection: 'row', gap: 8, marginTop: 4 }}>
+              <Pressable testID="empty-add" onPress={() => setAssetForm({ open: true, editing: null })} style={{ backgroundColor: t.accent, borderRadius: 10, paddingVertical: 10, paddingHorizontal: 16 }}>
+                <Text style={{ color: t.accentFg, fontWeight: '700' }}>자산 추가</Text>
+              </Pressable>
+              <Pressable testID="fill-sample" onPress={fillSample} style={{ backgroundColor: t.bg, borderRadius: 10, paddingVertical: 10, paddingHorizontal: 16 }}>
+                <Text style={{ color: t.fg }}>예시로 채워 보기</Text>
+              </Pressable>
+            </View>
+          </Card>
+        ) : (
+          <MonthlyCard />
+        )}
+
+        <SectionHead title="자산 목록" count={assets.length} onAdd={() => setAssetForm({ open: true, editing: null })} testID="add-asset" />
+        <AssetGroups onEdit={(a) => setAssetForm({ open: true, editing: a })} />
+
+        <SectionHead title="대출" count={loans.length} onAdd={() => setLoanForm({ open: true, editing: null })} testID="add-loan" />
+        <LoanList onEdit={(l) => setLoanForm({ open: true, editing: l })} />
+
+        <Text style={{ color: t.muted, fontSize: 12, textAlign: 'center', lineHeight: 18 }}>
+          매달 납입·상환은 설정한 날짜가 지나면 자동으로 반영돼요.{'\n'}이자는 포함하지 않아요. 항목을 누르면 수정·삭제할 수 있어요.
+        </Text>
+      </ScrollView>
+
+      <AssetForm visible={assetForm.open} editing={assetForm.editing} onClose={() => setAssetForm({ open: false, editing: null })} />
+      <LoanForm visible={loanForm.open} editing={loanForm.editing} onClose={() => setLoanForm({ open: false, editing: null })} />
+    </View>
+  );
+}

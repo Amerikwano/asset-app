@@ -1,0 +1,77 @@
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { AppState } from 'react-native';
+import { load, save } from './storage';
+import { today, type Asset, type Loan } from './logic/schedule';
+
+export const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+/** 처음 써 볼 때 '예시로 채우기'를 누르면 들어가는 데이터 */
+export const SAMPLE_ASSETS: Asset[] = [
+  { id: 's1', name: 'NH농협은행', inst: 'NH농협은행', sub: 'deposit', kind: 'fixed', amt: 24_000_000 },
+  { id: 's2', name: '청년도약계좌', inst: 'NH농협은행', sub: 'deposit', kind: 'rec', amt: 0, monthly: 700_000, day: 25, start: '2024-06-25', end: '2029-06-25' },
+  { id: 's3', name: '케이뱅크', inst: '케이뱅크', sub: 'deposit', kind: 'fixed', amt: 12_500_000 },
+  { id: 's4', name: '사회복지공제회', inst: '한국사회복지공제회', sub: 'deposit', kind: 'rec', amt: 0, monthly: 200_000, day: 10, start: '2024-12-10', end: '' },
+  { id: 's5', name: '웰뱅적금', inst: '웰컴저축은행', sub: 'deposit', kind: 'rec', amt: 0, monthly: 200_000, day: 5, start: '2025-12-05', end: '2026-12-05' },
+  { id: 's6', name: '플러스박스', inst: '케이뱅크', sub: 'cma', kind: 'fixed', amt: 8_300_000 },
+  { id: 's7', name: 'KB국민은행 연금', inst: 'KB국민은행', sub: 'irp', kind: 'rec', amt: 10_000_000, monthly: 300_000, day: 20, start: '2025-03-20', end: '' },
+  { id: 's8', name: 'KB국민은행 연금', inst: 'KB국민은행', sub: 'dc', kind: 'fixed', amt: 2_800_000 },
+  { id: 's9', name: '삼성증권', inst: '삼성증권', sub: 'isa', kind: 'fixed', amt: 120_000 },
+];
+
+type Store = {
+  ready: boolean;
+  now: Date;
+  assets: Asset[];
+  loans: Loan[];
+  saveAsset: (a: Asset) => void;
+  removeAsset: (id: string) => void;
+  saveLoan: (l: Loan) => void;
+  removeLoan: (id: string) => void;
+  fillSample: () => void;
+};
+
+const Ctx = createContext<Store | null>(null);
+
+const upsert = <T extends { id: string }>(list: T[], item: T) =>
+  list.some((x) => x.id === item.id) ? list.map((x) => (x.id === item.id ? item : x)) : [...list, item];
+
+export function StoreProvider({ children }: { children: ReactNode }) {
+  const [ready, setReady] = useState(false);
+  const [assets, setAssets] = useState<Asset[]>([]);
+  const [loans, setLoans] = useState<Loan[]>([]);
+  const [now, setNow] = useState(today);
+
+  useEffect(() => {
+    (async () => {
+      setAssets(await load<Asset[]>('assets', []));
+      setLoans(await load<Loan[]>('loans', []));
+      setReady(true);
+    })();
+  }, []);
+
+  useEffect(() => { if (ready) save('assets', assets); }, [assets, ready]);
+  useEffect(() => { if (ready) save('loans', loans); }, [loans, ready]);
+
+  // 앱을 다시 열면 오늘 날짜로 갱신 → 그사이 지난 납입일이 자동 반영
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (s) => { if (s === 'active') setNow(today()); });
+    return () => sub.remove();
+  }, []);
+
+  const value = useMemo<Store>(() => ({
+    ready, now, assets, loans,
+    saveAsset: (a) => setAssets((p) => upsert(p, a)),
+    removeAsset: (id) => setAssets((p) => p.filter((x) => x.id !== id)),
+    saveLoan: (l) => setLoans((p) => upsert(p, l)),
+    removeLoan: (id) => setLoans((p) => p.filter((x) => x.id !== id)),
+    fillSample: () => setAssets(SAMPLE_ASSETS.map((a) => ({ ...a, id: newId() }))),
+  }), [ready, now, assets, loans]);
+
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+export function useStore() {
+  const s = useContext(Ctx);
+  if (!s) throw new Error('StoreProvider가 필요해요');
+  return s;
+}

@@ -1,0 +1,168 @@
+import { useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
+import { CATS, SUB_NAME } from '../data/categories';
+import { man, won, ym } from '../logic/format';
+import { balanceOf, loanInfo, parseDate, recInfo, type Asset, type Loan } from '../logic/schedule';
+import { useStore } from '../store';
+import { useTheme } from '../theme';
+import { Card, Chevron, Logo } from './ui';
+
+function Bar({ ratio, color }: { ratio: number; color: string }) {
+  const t = useTheme();
+  return (
+    <View style={{ height: 4, backgroundColor: t.track, borderRadius: 4, overflow: 'hidden', marginTop: 4 }}>
+      <View style={{ height: 4, width: `${Math.max(0, Math.min(100, ratio * 100))}%`, backgroundColor: color }} />
+    </View>
+  );
+}
+
+function ItemRow({ inst, name, meta, value, sub, bar, onPress, last, testID }: {
+  inst: string; name: string; meta: string; value: string; sub?: string; bar?: React.ReactNode; onPress: () => void; last?: boolean; testID?: string;
+}) {
+  const t = useTheme();
+  return (
+    <Pressable testID={testID} onPress={onPress} accessibilityRole="button"
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, paddingHorizontal: 20,
+        borderBottomWidth: last ? 0 : 1, borderBottomColor: t.line, opacity: pressed ? 0.6 : 1 })}>
+      <Logo inst={inst} />
+      <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+        <Text numberOfLines={1} style={{ color: t.fg, fontSize: 15, fontWeight: '500' }}>{name}</Text>
+        <Text numberOfLines={1} style={{ color: t.muted, fontSize: 12 }}>{meta}</Text>
+        {bar}
+      </View>
+      <View style={{ alignItems: 'flex-end' }}>
+        <Text style={{ color: t.fg, fontSize: 14, fontWeight: '600', fontVariant: ['tabular-nums'] }}>{value}</Text>
+        {sub ? <Text style={{ color: t.muted, fontSize: 11, marginTop: 2 }}>{sub}</Text> : null}
+      </View>
+    </Pressable>
+  );
+}
+
+export function AssetGroups({ onEdit }: { onEdit: (a: Asset) => void }) {
+  const t = useTheme();
+  const { assets, now } = useStore();
+  const [closed, setClosed] = useState<Record<string, boolean>>({});
+
+  return (
+    <View style={{ gap: 18 }}>
+      {CATS.map((c) => {
+        const inCat = assets.filter((a) => c.subs.some((s) => s.key === a.sub));
+        if (!inCat.length) return null;
+        const sum = inCat.reduce((tt, a) => tt + balanceOf(a, now), 0);
+        const isClosed = !!closed[c.key];
+        return (
+          <View key={c.key} testID={`group-${c.key}`}>
+            <Pressable onPress={() => setClosed((p) => ({ ...p, [c.key]: !p[c.key] }))} accessibilityRole="button" accessibilityState={{ expanded: !isClosed }}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8, paddingHorizontal: 4 }}>
+              <View style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: t.chart[c.key] }} />
+              <Text style={{ flex: 1, color: t.fg, fontSize: 16, fontWeight: '700' }}>{c.name}</Text>
+              <Text style={{ color: t.fg, fontSize: 14, fontVariant: ['tabular-nums'] }}>{won(sum)}</Text>
+              <Chevron open={!isClosed} color={t.muted} />
+            </Pressable>
+            {!isClosed && (
+              <Card style={{ padding: 0, marginTop: 6 }}>
+                {c.subs.map((s) => {
+                  const rows = inCat.filter((a) => a.sub === s.key).sort((x, y) => balanceOf(y, now) - balanceOf(x, now));
+                  if (!rows.length) return null;
+                  return (
+                    <View key={s.key}>
+                      <Text style={{ color: t.muted, fontSize: 12, paddingTop: 12, paddingHorizontal: 20 }}>{s.name}</Text>
+                      {rows.map((a, i) => <AssetRow key={a.id} a={a} last={i === rows.length - 1} onPress={() => onEdit(a)} />)}
+                    </View>
+                  );
+                })}
+              </Card>
+            )}
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+function AssetRow({ a, last, onPress }: { a: Asset; last: boolean; onPress: () => void }) {
+  const t = useTheme();
+  const { now } = useStore();
+  if (a.kind !== 'rec') return <ItemRow testID={`asset-${a.id}`} inst={a.inst} name={a.name} meta={SUB_NAME[a.sub]} value={won(a.amt)} onPress={onPress} last={last} />;
+  const i = recInfo(a, now);
+  const meta = `월 ${man(a.monthly ?? 0)} · 매달 ${a.day}일 자동` + (i.totalN ? ` · ${i.paid}/${i.totalN}회` : ` · ${i.paid}회째`);
+  const end = parseDate(a.end);
+  const sub = i.ended ? '만기 지남' : end ? `만기 ${ym(end)} · D-${i.dday}` : '만기 없음';
+  return (
+    <ItemRow testID={`asset-${a.id}`} inst={a.inst} name={a.name} meta={meta} value={won(i.balance)} sub={sub} onPress={onPress} last={last}
+      bar={i.totalN ? <Bar ratio={i.paid / i.totalN} color={t.chart.pension} /> : undefined} />
+  );
+}
+
+export function LoanList({ onEdit }: { onEdit: (l: Loan) => void }) {
+  const t = useTheme();
+  const { loans, now } = useStore();
+  if (!loans.length) return <Card><Text style={{ color: t.muted, textAlign: 'center', paddingVertical: 8 }}>등록한 대출이 없어요</Text></Card>;
+  return (
+    <Card style={{ padding: 0 }}>
+      {loans.map((l, idx) => {
+        const i = loanInfo(l, now);
+        const end = parseDate(l.end);
+        const meta = l.monthly ? `월 ${man(l.monthly)} · 매달 ${l.day}일 자동 상환 · ${i.paid}/${i.totalN}회` : '만기 일시상환';
+        const sub = i.done ? '상환 완료' : i.lumpAtEnd && end ? `만기 ${ym(end)} · ${man(i.lumpAtEnd)} 일시상환`
+          : i.finish ? `완료 예정 ${ym(i.finish)}` : end ? `만기 ${ym(end)}` : undefined;
+        return (
+          <ItemRow key={l.id} testID={`loan-${l.id}`} inst={l.inst} name={l.name} meta={meta} value={won(i.balance)} sub={sub}
+            last={idx === loans.length - 1} onPress={() => onEdit(l)}
+            bar={i.totalN ? <Bar ratio={1 - i.balance / (l.principal || 1)} color={t.down} /> : undefined} />
+        );
+      })}
+    </Card>
+  );
+}
+
+export function MonthlyCard() {
+  const t = useTheme();
+  const { assets, loans, now } = useStore();
+  const ins = assets.filter((a) => a.kind === 'rec').map((a) => ({ a, i: recInfo(a, now) })).filter((x) => x.i.activeThisMonth)
+    .map(({ a, i }) => ({ id: a.id, name: a.name, date: i.thisMonth, amt: a.monthly ?? 0, done: i.doneThisMonth, skip: i.skippedThisMonth, loan: false }));
+  const outs = loans.map((l) => ({ l, i: loanInfo(l, now) })).filter((x) => x.i.thisPay)
+    .map(({ l, i }) => ({ id: l.id, name: l.name, date: i.thisPay!.date, amt: l.monthly, done: i.doneThisMonth, skip: false, loan: true }));
+  const list = [...ins, ...outs].sort((x, y) => x.date.getTime() - y.date.getTime());
+  const sum = list.reduce((s, x) => s + x.amt, 0);
+  const done = list.filter((x) => x.done && !x.skip).reduce((s, x) => s + x.amt, 0);
+  const title = `${now.getMonth() + 1}월 ${outs.length ? '납입·상환' : '납입'}`;
+
+  return (
+    <View style={{ gap: 10 }}>
+      <Text style={{ color: t.fg, fontSize: 19, fontWeight: '700', marginHorizontal: 4 }}>{title}</Text>
+      <Card testID="monthly">
+        {!list.length ? (
+          <Text style={{ color: t.muted, textAlign: 'center', paddingVertical: 8 }}>매달 납입하는 자산이 없어요</Text>
+        ) : (
+          <>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: t.line }}>
+              <Text style={{ color: t.muted, fontSize: 13 }}>매달 {list.length}건</Text>
+              <Text style={{ color: t.fg, fontSize: 20, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{won(sum)}</Text>
+            </View>
+            {list.map((x) => {
+              const label = x.skip ? '이번 달 건너뜀' : `자동 ${x.loan ? '상환' : '납입'}${x.done ? '됨' : ' 예정'}`;
+              const ok = x.done && !x.skip;
+              return (
+                <View key={(x.loan ? 'l' : 'a') + x.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 }}>
+                  <View style={{ width: 44, backgroundColor: t.bg, borderRadius: 8, paddingVertical: 5, alignItems: 'center' }}>
+                    <Text style={{ color: t.muted, fontSize: 13 }}>{x.date.getDate()}일</Text>
+                  </View>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text numberOfLines={1} style={{ color: t.fg, fontSize: 14 }}>{x.name}</Text>
+                    <Text style={{ color: ok ? t.ok : t.muted, fontSize: 11, fontWeight: '700' }}>{label}</Text>
+                  </View>
+                  <Text style={{ color: t.fg, fontSize: 13, fontVariant: ['tabular-nums'] }}>{x.loan ? '−' : ''}{won(x.amt)}</Text>
+                </View>
+              );
+            })}
+            <Text style={{ color: t.muted, fontSize: 12, textAlign: 'center', marginTop: 8 }}>
+              이번 달 {won(done)} 완료 · {won(sum - done)} 남음
+            </Text>
+          </>
+        )}
+      </Card>
+    </View>
+  );
+}
+

@@ -1,0 +1,138 @@
+import type { ReactNode } from 'react';
+import { Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
+import { instOf } from '../data/institutions';
+import { useTheme } from '../theme';
+
+export function Card({ children, style, testID }: { children: ReactNode; style?: StyleProp<ViewStyle>; testID?: string }) {
+  const t = useTheme();
+  return <View testID={testID} style={[{ backgroundColor: t.card, borderRadius: 18, padding: 20 }, style]}>{children}</View>;
+}
+
+export function Chevron({ open, color, size = 16 }: { open: boolean; color: string; size?: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" style={{ transform: [{ rotate: open ? '0deg' : '-90deg' }] }}>
+      <Path d="M6 9l6 6 6-6" stroke={color} strokeWidth={2} fill="none" />
+    </Svg>
+  );
+}
+
+export function Logo({ inst, size = 36 }: { inst: string; size?: number }) {
+  const i = instOf(inst);
+  return (
+    <View style={{ width: size, height: size, borderRadius: size * 0.28, backgroundColor: i?.c ?? '#5b6270', alignItems: 'center', justifyContent: 'center' }}>
+      <Text style={{ color: i?.ink ?? '#fff', fontSize: size * 0.3, fontWeight: '700' }} numberOfLines={1}>
+        {i?.s ?? inst.slice(0, 2)}
+      </Text>
+    </View>
+  );
+}
+
+export function Field({ label, children, style }: { label: string; children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const t = useTheme();
+  return (
+    <View style={[{ gap: 4, flex: 1, minWidth: 0 }, style]}>
+      <Text style={{ fontSize: 13, color: t.muted }}>{label}</Text>
+      {children}
+    </View>
+  );
+}
+
+export function Row({ children }: { children: ReactNode }) {
+  return <View style={{ flexDirection: 'row', gap: 10 }}>{children}</View>;
+}
+
+export function useInputStyle() {
+  const t = useTheme();
+  return {
+    height: 44, borderRadius: 10, borderWidth: 1, borderColor: t.line, backgroundColor: t.bg,
+    paddingHorizontal: 12, fontSize: 16, color: t.fg,
+  } as const;
+}
+
+export function Input(props: TextInputProps) {
+  const t = useTheme();
+  const s = useInputStyle();
+  return <TextInput placeholderTextColor={t.muted} {...props} style={[s, props.style]} />;
+}
+
+/** 금액 입력: 숫자만 받고 1,000 단위 쉼표 표시 */
+export function MoneyInput({ value, onChange, placeholder, testID }: { value: number | null; onChange: (n: number | null) => void; placeholder?: string; testID?: string }) {
+  return (
+    <Input
+      testID={testID}
+      value={value == null ? '' : value.toLocaleString('ko-KR')}
+      onChangeText={(s) => { const d = s.replace(/[^0-9]/g, ''); onChange(d ? Math.min(Number(d), 1e13) : null); }}
+      keyboardType="number-pad"
+      inputMode="numeric"
+      placeholder={placeholder}
+    />
+  );
+}
+
+/** 입력칸처럼 생긴 버튼 (눌러서 아래 목록을 펼침) */
+export function SelectButton({ children, open, onPress, testID, placeholder }: { children?: ReactNode; open: boolean; onPress: () => void; testID?: string; placeholder?: string }) {
+  const t = useTheme();
+  const s = useInputStyle();
+  return (
+    <Pressable testID={testID} onPress={onPress} accessibilityRole="button"
+      style={[s, { flexDirection: 'row', alignItems: 'center', gap: 8, borderColor: open ? t.fg : t.line }]}>
+      <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        {children ?? <Text style={{ fontSize: 16, color: t.muted }}>{placeholder}</Text>}
+      </View>
+      <Chevron open={open} color={t.muted} />
+    </Pressable>
+  );
+}
+
+export function Seg<K extends string>({ options, value, onChange, testID }: { options: { key: K; label: string }[]; value: K; onChange: (k: K) => void; testID?: string }) {
+  const t = useTheme();
+  return (
+    <View testID={testID} style={{ flexDirection: 'row', backgroundColor: t.bg, borderRadius: 10, padding: 3 }}>
+      {options.map((o) => {
+        const on = o.key === value;
+        return (
+          <Pressable key={o.key} testID={`${testID}-${o.key}`} onPress={() => onChange(o.key)} accessibilityState={{ selected: on }}
+            style={{ flex: 1, paddingVertical: 7, paddingHorizontal: 12, borderRadius: 8, alignItems: 'center', backgroundColor: on ? t.card : 'transparent' }}>
+            <Text style={{ fontSize: 13, color: on ? t.fg : t.muted, fontWeight: on ? '700' : '400' }}>{o.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+export function Btn({ title, onPress, kind = 'plain', testID }: { title: string; onPress: () => void; kind?: 'plain' | 'primary' | 'danger'; testID?: string }) {
+  const t = useTheme();
+  const bg = kind === 'primary' ? t.accent : t.bg;
+  const fg = kind === 'primary' ? t.accentFg : kind === 'danger' ? t.up : t.fg;
+  return (
+    <Pressable testID={testID} onPress={onPress} accessibilityRole="button"
+      style={({ pressed }) => ({ flex: 1, paddingVertical: 13, borderRadius: 12, alignItems: 'center', backgroundColor: bg, opacity: pressed ? 0.7 : 1 })}>
+      <Text style={{ fontWeight: '700', fontSize: 15, color: fg }}>{title}</Text>
+    </Pressable>
+  );
+}
+
+/** 계산 결과 미리보기: 2칸씩 */
+export function Preview({ items, message }: { items?: [string, string][]; message?: { text: string; error?: boolean } }) {
+  const t = useTheme();
+  return (
+    <View style={{ backgroundColor: t.bg, borderRadius: 12, paddingVertical: 10, paddingHorizontal: 14, flexDirection: 'row', flexWrap: 'wrap', rowGap: 8 }}>
+      {message ? (
+        <Text style={{ fontSize: 13, color: message.error ? t.up : t.muted }}>{message.text}</Text>
+      ) : (
+        items?.map(([k, v]) => (
+          <View key={k} style={{ width: '50%', gap: 1 }}>
+            <Text style={{ fontSize: 12, color: t.muted }}>{k}</Text>
+            <Text style={{ fontSize: 14, color: t.fg, fontWeight: '500', fontVariant: ['tabular-nums'] }}>{v}</Text>
+          </View>
+        ))
+      )}
+    </View>
+  );
+}
+
+export const styles = StyleSheet.create({
+  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+});

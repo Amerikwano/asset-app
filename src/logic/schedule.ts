@@ -4,6 +4,7 @@
  * 그래서 앱을 안 켠 달이 있어도 빠지는 달 없이 자동으로 반영된다. 이자는 계산하지 않는다.
  */
 import type { SubKey } from '../data/categories';
+import type { Holding } from './stocks';
 
 export type Asset = {
   id: string;
@@ -21,6 +22,12 @@ export type Asset = {
   skips?: string[];
   /** 저축·환급형 보험: 낸 돈 중 돌려받는 비율(%) */
   refund?: number;
+  /** 주식: 보유 종목. 있으면 amt = 예수금 + 종목 평가금액(앱을 열 때 현재가로 다시 계산) */
+  holdings?: Holding[];
+  /** 주식: 예수금(현금) */
+  cash?: number;
+  /** 주식: 현재가 기준 시각 */
+  priced?: string;
 };
 
 export type Loan = {

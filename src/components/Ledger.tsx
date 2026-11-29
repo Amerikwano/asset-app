@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Platform, Pressable, Text, View } from 'react-native';
-import { fmtD, short, won } from '../logic/format';
+import { fmtD, won } from '../logic/format';
 import { parseDate, toISO } from '../logic/schedule';
-import { IN_CATEGORIES, OUT_CATEGORIES, parseMany, type Tx, type TxType } from '../logic/sms';
+import { IN_CATEGORIES, OUT_CATEGORIES, parseMany, splitMessages, type Tx, type TxType } from '../logic/sms';
 import { newId, useStore } from '../store';
 import { useTheme } from '../theme';
 import { DateField } from './DateField';
@@ -33,11 +33,12 @@ export function MonthTotals({ month, compact }: { month: string; compact?: boole
   const max = cats[0]?.[1] ?? 1;
   return (
     <View style={{ gap: 14 }}>
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        {([['수입', income, t.ok], ['지출', spend, t.up], ['남은 돈', left, left >= 0 ? t.fg : t.up]] as const).map(([k, v, c]) => (
-          <View key={k} style={{ flex: 1, backgroundColor: t.bg, borderRadius: 12, padding: 12, gap: 4 }}>
-            <Text style={{ color: t.muted, fontSize: 12 }}>{k}</Text>
-            <Text testID={`ledger-${k}`} numberOfLines={1} adjustsFontSizeToFit style={{ color: c, fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{compact ? short(v) : won(v)}</Text>
+      {/* 금액이 잘리지 않게 한 줄에 하나씩 */}
+      <View style={{ backgroundColor: t.bg, borderRadius: 12, paddingVertical: 6, paddingHorizontal: 14 }}>
+        {([['수입', income, t.ok, '+'], ['지출', spend, t.up, '−'], ['남은 돈', left, left >= 0 ? t.fg : t.up, '']] as const).map(([k, v, c, sg], i) => (
+          <View key={k} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', paddingVertical: 6, borderTopWidth: i === 2 ? 1 : 0, borderTopColor: t.line }}>
+            <Text style={{ color: t.muted, fontSize: 13 }}>{k}</Text>
+            <Text testID={`ledger-${k}`} style={{ color: c, fontSize: i === 2 ? 17 : 15, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{sg && v ? sg : ''}{won(Math.abs(v))}{i === 2 && v < 0 ? ' 부족' : ''}</Text>
           </View>
         ))}
       </View>
@@ -80,7 +81,7 @@ export function TxList({ list, onEdit }: { list: Tx[]; onEdit: (x: Tx) => void }
               <Text style={{ color: t.muted, fontSize: 12 }}>{d.getMonth() + 1}월 {d.getDate()}일 {'일월화수목금토'[d.getDay()]}요일</Text>
               <Text style={{ color: t.muted, fontSize: 12, fontVariant: ['tabular-nums'] }}>{net >= 0 ? '+' : '−'}{won(Math.abs(net))}</Text>
             </View>
-            {items.map((x) => (
+            {items.map((x) => { const refund = x.type === 'out' && x.amount < 0; const plus = x.type === 'in' || refund; return (
               <Pressable key={x.id} testID={`tx-${x.id}`} onPress={() => onEdit(x)} accessibilityRole="button"
                 style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 20, opacity: pressed ? 0.6 : 1 })}>
                 <View style={{ width: 36, height: 36, borderRadius: 10, backgroundColor: x.type === 'in' ? 'rgba(31,157,85,0.14)' : 'rgba(217,69,43,0.12)', alignItems: 'center', justifyContent: 'center' }}>
@@ -89,14 +90,14 @@ export function TxList({ list, onEdit }: { list: Tx[]; onEdit: (x: Tx) => void }
                 <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                   <Text numberOfLines={1} style={{ color: t.fg, fontSize: 15 }}>{x.memo || x.category}</Text>
                   <Text numberOfLines={1} style={{ color: t.muted, fontSize: 12 }}>
-                    {[x.category, x.time, x.from, x.source === 'sms' ? '문자' : null].filter(Boolean).join(' · ')}
+                    {[refund ? '승인취소' : x.category, x.time, x.from, x.source === 'sms' ? '문자' : null].filter(Boolean).join(' · ')}
                   </Text>
                 </View>
-                <Text style={{ color: x.type === 'in' ? t.ok : t.fg, fontSize: 15, fontWeight: '600', fontVariant: ['tabular-nums'] }}>
-                  {x.type === 'in' ? '+' : '−'}{won(Math.abs(x.amount))}
+                <Text style={{ color: plus ? t.ok : t.fg, fontSize: 15, fontWeight: '600', fontVariant: ['tabular-nums'] }}>
+                  {plus ? '+' : '−'}{won(Math.abs(x.amount))}
                 </Text>
               </Pressable>
-            ))}
+            ); })}
           </View>
         );
       })}
@@ -179,10 +180,16 @@ export function TxForm({ visible, editing, onClose }: { visible: boolean; editin
 
 export function SmsImport({ visible, onClose, onDone }: { visible: boolean; onClose: () => void; onDone: (added: number, month?: string) => void }) {
   const t = useTheme();
-  const { now, addTxs } = useStore();
+  const { now, addTxs, txs } = useStore();
   const [text, setText] = useState('');
   useEffect(() => { if (visible) setText(''); }, [visible]);
   const parsed = useMemo(() => (text.trim() ? parseMany(text, now) : []), [text, now]);
+  const total = useMemo(() => (text.trim() ? splitMessages(text).length : 0), [text]);
+  const have = useMemo(() => new Set(txs.map((x) => x.key)), [txs]);
+  const seen = new Set<string>();
+  const rows = parsed.map((x) => { const dup = have.has(x.key) || seen.has(x.key ?? ''); seen.add(x.key ?? ''); return { ...x, dup }; });
+  const fresh = rows.filter((x) => !x.dup).length;
+  const foreign = /USD|EUR|JPY|달러|해외/.test(text) && parsed.length < total;
 
   const add = () => {
     const n = addTxs(parsed.map(({ canceled: _c, ...x }) => ({ ...x, id: newId() })));
@@ -193,7 +200,7 @@ export function SmsImport({ visible, onClose, onDone }: { visible: boolean; onCl
   const footer = (
     <>
       <Btn testID="cancel" title="취소" onPress={onClose} />
-      <Btn testID="sms-add" title={parsed.length ? `${parsed.length}건 추가` : '추가'} kind="primary" onPress={() => parsed.length && add()} />
+      <Btn testID="sms-add" title={fresh ? `${fresh}건 추가` : '추가'} kind="primary" onPress={() => fresh && add()} />
     </>
   );
 
@@ -207,16 +214,20 @@ export function SmsImport({ visible, onClose, onDone }: { visible: boolean; onCl
       {text.trim() !== '' && (
         <View style={{ backgroundColor: t.bg, borderRadius: 12, padding: 12, gap: 8 }}>
           {!parsed.length ? (
-            <Text style={{ color: t.up, fontSize: 13 }}>결제나 입금 문자를 찾지 못했어요. 금액과 '승인'·'입금' 같은 말이 들어 있는지 확인해 주세요.</Text>
-          ) : parsed.map((x, i) => (
+            <Text style={{ color: t.up, fontSize: 13 }}>결제나 입금 문자를 찾지 못했어요. 금액과 '승인'·'입금' 같은 말이 들어 있는지 확인해 주세요.{/USD|EUR|JPY|달러|해외/.test(text) ? ' 해외 결제처럼 원화가 아닌 금액은 아직 못 읽어요.' : ''}</Text>
+          ) : rows.map((x, i) => (
             <View key={i} style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
               <Text style={{ color: t.muted, fontSize: 12, width: 72 }}>{fmtD(parseDate(x.date)!).slice(5)} {x.time ?? ''}</Text>
-              <Text numberOfLines={1} style={{ flex: 1, color: t.fg, fontSize: 13 }}>{x.memo || '(내용 없음)'} · {x.category}{x.canceled ? ' · 취소' : ''}</Text>
+              <Text numberOfLines={1} style={{ flex: 1, color: t.fg, fontSize: 13 }}>{x.memo || '(내용 없음)'} · {x.category}{x.canceled ? ' · 취소' : ''}{x.dup ? ' · 이미 있음' : ''}</Text>
               <Text style={{ color: x.type === 'in' ? t.ok : t.fg, fontSize: 13, fontWeight: '600', fontVariant: ['tabular-nums'] }}>
                 {x.type === 'in' ? '+' : '−'}{won(Math.abs(x.amount))}
               </Text>
             </View>
           ))}
+          {parsed.length > 0 && parsed.length < total && (
+            <Text style={{ color: t.warn, fontSize: 12 }}>{total - parsed.length}개는 결제·입금 문자가 아니라서 건너뛰어요{foreign ? ' (해외 결제처럼 원화가 아닌 금액은 아직 못 읽어요)' : ''}</Text>
+          )}
+          {rows.length > 0 && !fresh && <Text style={{ color: t.warn, fontSize: 12 }}>모두 이미 가계부에 있는 문자예요</Text>}
         </View>
       )}
     </CenterModal>
@@ -246,7 +257,7 @@ export function AutoGuide() {
       </Text>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <Seg testID="guide" value={open ?? ('none' as never)} onChange={(k) => setOpen((x) => (x === k ? null : k))}
-          options={[{ key: 'ios', label: '아이폰 설정 방법' }, { key: 'android', label: '안드로이드 설정 방법' }]} fill />
+          options={[{ key: 'ios', label: '아이폰' }, { key: 'android', label: '안드로이드' }]} fill />
       </View>
       {open === 'ios' && (
         <View style={{ gap: 6 }}>

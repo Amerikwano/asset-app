@@ -64,7 +64,7 @@ export function parseSms(raw: string, now: Date): Omit<Tx, 'id' | 'category'> & 
   if (!text) return null;
   const flat = text.replace(/\s+/g, ' ');
 
-  const isIn = /입금|입금됨|받으셨|이체입금|급여입금/.test(flat) && !/출금|승인|결제|사용/.test(flat.replace(/입금/g, ''));
+  const isIn = /입금|입금됨|받으셨|이체입금|급여입금|님이 .*보냈어요/.test(flat) && !/출금|승인|결제|사용/.test(flat.replace(/입금/g, ''));
   const isOut = /승인|결제|사용|출금|체크/.test(flat);
   if (!isIn && !isOut) return null;
   const canceled = /취소|환불/.test(flat) && !isIn;
@@ -127,21 +127,42 @@ function findMemo(text: string, type: TxType): string {
   // 한 줄 문자: 시간 뒤에 오는 글자 (예: "... 11/29 12:34 스타벅스 누적...")
   const one = text.replace(/\n/g, ' ');
   const afterTime = one.match(/\d{1,2}[/.-]\d{1,2}\s+\d{1,2}:\d{2}\s+(.+?)(?:\s+(?:누적|잔액|잔고)|$)/);
-  if (afterTime) {
-    const m = afterTime[1].replace(/[\d,]+\s*원.*$/, '').replace(/\(?(일시불|할부\d*개?월?)\)?/g, '').trim();
+  if (afterTime && !/입금|출금/.test(afterTime[1])) { // 은행 입출금 문자는 아래 규칙으로
+    const m = stripRef(afterTime[1].replace(/[\d,]+\s*원.*$/, '')).replace(/\(?(일시불|할부\d*개?월?)\)?/g, '').trim();
     if (m && !/^(입금|출금|승인)/.test(m) && !/^[\d,\s원]+$/.test(m)) return clean(m);
   }
   // 여러 줄 문자: 의미 있는 줄 중 마지막(카드) 또는 이름처럼 보이는 줄(입금)
   const cands = lines.filter((l) => !junk(l) && !ISSUERS.some((n) => l.startsWith(n) && /승인|카드|은행|뱅크|입금|출금/.test(l)));
-  if (type === 'in') {
-    const named = one.match(/입금\s*[\d,]+\s*원?\s*(?:\d{1,2}[/.-]\d{1,2}\s*\d{1,2}:\d{2})?\s*(?:[\d*-]+\s+)?([^\s\d][^\n]*?)(?:\s+잔액|$)/);
-    if (named && named[1] && !/^잔액/.test(named[1])) return clean(named[1]);
+  // 토스 등: "김철수님이 50,000원을 보냈어요"
+  const sender = one.match(/([^\s\]]+)님이\s/);
+  if (sender && /보냈어요/.test(one)) return clean(sender[1]);
+  // 은행 한 줄 문자: 금액 뒤 ~ 잔액 앞이 보낸 곳·내용 ("출금 55,000원 SKT통신요금 잔액 …")
+  const bank = one.match(/(?:입금|출금)\s*:?\s*[\d,]+\s*원?\s+(.+?)(?:\s+(?:잔액|잔고)\S*.*)?$/);
+  if (bank) {
+    const m = clean(stripRef(bank[1]));
+    if (m && !/^(잔액|잔고)/.test(m)) return m;
+  }
+  // 금액 앞에 내용이 있는 경우 ("[국민은행] 11/20 이자 입금 1,234원", "[KB]11/20 14:30 123456**789 아동수당 입금 100,000")
+  const before = one.match(/(?:\d{1,2}:\d{2}|\d{1,2}[/.]\d{1,2})\s+(.*?)\s*(?:입금|출금)/);
+  if (before) {
+    const m = clean(stripRef(before[1]));
+    if (m) return m;
   }
   return clean(cands[cands.length - 1] ?? '');
 }
 
-const clean = (s: string) =>
-  s.replace(/[\d,]+\s*원/g, '').replace(/\s*(일시불|할부\s*\d*\s*개?월?)\s*/g, ' ').replace(/^[\s(]+|[\s)]+$/g, '').replace(/\s{2,}/g, ' ').trim().slice(0, 40);
+/** 계좌번호·날짜·시간·[은행] 꼬리표 지우기 */
+const stripRef = (s: string) =>
+  s.replace(/\[[^\]]*\]/g, ' ').replace(/\d{2,6}[-*]+[\d*-]+/g, ' ').replace(/\d{1,2}[/.]\d{1,2}/g, ' ').replace(/\d{1,2}:\d{2}/g, ' ')
+    .replace(/(입금|출금|잔액|잔고)\S*/g, ' ').replace(/\s{2,}/g, ' ').trim();
+
+const clean = (s: string) => {
+  let x = s.replace(/[\d,]+\s*원/g, '').replace(/\s*(일시불|할부\s*\d*\s*개?월?)\s*/g, ' ').replace(/\s{2,}/g, ' ').trim();
+  // 짝이 맞는 괄호는 둔다: "(주)한빛전자" 유지, "(일시불" 같은 짝 없는 괄호만 지움
+  if (x.startsWith('(') && !x.includes(')')) x = x.slice(1);
+  if (x.endsWith(')') && !x.includes('(')) x = x.slice(0, -1);
+  return x.trim().slice(0, 40);
+};
 
 /** 여러 문자를 한꺼번에 붙여 넣었을 때 문자별로 나눈다 */
 export function splitMessages(raw: string): string[] {

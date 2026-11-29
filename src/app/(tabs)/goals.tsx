@@ -101,6 +101,11 @@ export default function GoalsScreen() {
                 </View>
               ))}
             </View>
+            {g.salary != null && g.spend != null && r.recurring > r.monthlySave ? (
+              <Text testID="goal-warn" style={{ color: t.warn, fontSize: 12, lineHeight: 17 }}>
+                매달 자동 납입({won(r.recurring)})이 모을 수 있는 돈({won(r.monthlySave)})보다 많아요. 월급·생활비를 다시 확인해 주세요.
+              </Text>
+            ) : null}
             {r.months ? (
               <View style={{ backgroundColor: t.bg, borderRadius: 12, padding: 12, gap: 6 }}>
                 <Text style={{ color: t.fg, fontSize: 13, fontWeight: '700' }}>매달 더 모으면</Text>

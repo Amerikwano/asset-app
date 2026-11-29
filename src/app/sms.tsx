@@ -21,7 +21,8 @@ export default function SmsLink() {
     done.current = true;
     const parsed = parseMany(String(text ?? ''), now);
     const n = addTxs(parsed.map(({ canceled: _c, ...x }) => ({ ...x, id: newId() })));
-    router.replace({ pathname: '/ledger', params: { added: String(n), month: parsed[0]?.date.slice(0, 7) ?? '' } });
+    // -1: 결제·입금 문자가 아님, 0: 이미 넣은 문자
+    router.replace({ pathname: '/ledger', params: { added: String(parsed.length ? n : -1), month: parsed[0]?.date.slice(0, 7) ?? '' } });
   }, [ready, text, now, addTxs]);
 
   return <View style={{ flex: 1, backgroundColor: t.bg, justifyContent: 'center' }}><ActivityIndicator /></View>;

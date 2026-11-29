@@ -4,6 +4,10 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # 매일 시장 정보·종목 시세를 새로 받아 다시 배포 (한국 시간 08:10 매일, 16:50 평일 장 마감 후)
+  schedule:
+    - cron: '10 23 * * *'
+    - cron: '50 7 * * 1-5'
 
 permissions:
   contents: read
@@ -26,6 +30,9 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npx tsc --noEmit
+      # 실패해도 저장소에 있는 마지막 파일로 배포
+      - run: node scripts/update-stocks.mjs || echo '종목 목록 갱신 실패, 이전 파일 사용'
+      - run: node scripts/update-market.mjs || echo '시장 정보 갱신 실패, 이전 파일 사용'
       - run: npx expo export --platform web --output-dir dist
         env:
           CI: 1

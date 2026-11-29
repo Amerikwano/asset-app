@@ -4,6 +4,7 @@ import { load, save } from './storage';
 import { today, type Asset, type Loan } from './logic/schedule';
 import type { Tx } from './logic/sms';
 import type { Goal } from './logic/goal';
+import { fetchPrices, holdingsValue, type Prices } from './logic/stocks';
 
 export const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
@@ -32,6 +33,9 @@ type Store = {
   /** 문자에서 읽은 내역 추가. 이미 넣은 문자는 건너뛰고 새로 넣은 개수를 돌려준다 */
   addTxs: (list: Tx[]) => number;
   saveGoal: (g: Goal | null) => void;
+  /** 보유 종목 현재가 (앱을 열 때 받음) */
+  prices: Prices;
+  pricedAt: string;
   saveAsset: (a: Asset) => void;
   removeAsset: (id: string) => void;
   saveLoan: (l: Loan) => void;
@@ -50,6 +54,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [loans, setLoans] = useState<Loan[]>([]);
   const [txs, setTxs] = useState<Tx[]>([]);
   const [goal, setGoal] = useState<Goal | null>(null);
+  const [prices, setPrices] = useState<Prices>({});
+  const [pricedAt, setPricedAt] = useState('');
+  const [wake, setWake] = useState(0);
   const [now, setNow] = useState(today);
 
   useEffect(() => {
@@ -67,10 +74,25 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => { if (ready) save('txs', txs); }, [txs, ready]);
   useEffect(() => { if (ready) save('goal', goal); }, [goal, ready]);
 
+  // 앱을 열 때(그리고 다시 켤 때) 보유 종목 현재가를 받아 주식 자산 금액을 다시 계산
+  const codes = [...new Set(assets.flatMap((a) => a.holdings?.map((h) => h.code) ?? []))].sort().join(',');
+  useEffect(() => {
+    if (!ready || !codes) return;
+    let alive = true;
+    fetchPrices(codes.split(',')).then((r) => {
+      if (!alive || !r) return;
+      setPrices((p) => ({ ...p, ...r.prices }));
+      setPricedAt(r.at);
+      setAssets((list) => list.map((a) => (a.holdings?.length
+        ? { ...a, amt: (a.cash ?? 0) + holdingsValue(a.holdings, r.prices), priced: r.at } : a)));
+    });
+    return () => { alive = false; };
+  }, [ready, now, codes, wake]); // wake: 앱을 다시 켤 때마다 현재가 새로
+
   // 앱을 다시 열면 오늘 날짜로 갱신 → 그사이 지난 납입일이 자동 반영
   useEffect(() => {
     const refresh = () => setNow((prev) => (today().getTime() === prev.getTime() ? prev : today()));
-    const sub = AppState.addEventListener('change', (s) => { if (s === 'active') refresh(); });
+    const sub = AppState.addEventListener('change', (s) => { if (s === 'active') { refresh(); setWake((w) => w + 1); } });
     const timer = setInterval(refresh, 60_000);
     return () => { sub.remove(); clearInterval(timer); };
   }, []);
@@ -81,17 +103,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     removeTx: (id) => setTxs((p) => p.filter((x) => x.id !== id)),
     addTxs: (list) => {
       const keys = new Set(txs.map((x) => x.key).filter(Boolean));
-      const fresh = list.filter((x) => !x.key || !keys.has(x.key));
+      const fresh = list.filter((x) => { if (!x.key) return true; if (keys.has(x.key)) return false; keys.add(x.key); return true; });
       if (fresh.length) setTxs((p) => [...p, ...fresh]);
       return fresh.length;
     },
     saveGoal: setGoal,
+    prices,
+    pricedAt,
     saveAsset: (a) => setAssets((p) => upsert(p, a)),
     removeAsset: (id) => setAssets((p) => p.filter((x) => x.id !== id)),
     saveLoan: (l) => setLoans((p) => upsert(p, l)),
     removeLoan: (id) => setLoans((p) => p.filter((x) => x.id !== id)),
     fillSample: () => setAssets(SAMPLE_ASSETS.map((a) => ({ ...a, id: newId() }))),
-  }), [ready, now, assets, loans, txs, goal]);
+  }), [ready, now, assets, loans, txs, goal, prices, pricedAt]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

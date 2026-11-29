@@ -26,9 +26,10 @@ export default function TabLayout() {
         animation: 'shift', // 옆 탭으로 밀려 들어오는 효과
         sceneStyle: { backgroundColor: t.bg },
       }}>
-      <Tabs.Screen name="home" options={{ title: '홈', tabBarIcon: icons.home }} />
+      {/* 첫 화면은 홈(index) */}
+      <Tabs.Screen name="index" options={{ title: '홈', tabBarIcon: icons.home }} />
       <Tabs.Screen name="ledger" options={{ title: '가계부', tabBarIcon: icons.ledger }} />
-      <Tabs.Screen name="index" options={{ title: '자산', tabBarIcon: icons.assets }} />
+      <Tabs.Screen name="assets" options={{ title: '자산', tabBarIcon: icons.assets }} />
       <Tabs.Screen name="goals" options={{ title: '목표', tabBarIcon: icons.goals }} />
       <Tabs.Screen name="tips" options={{ title: '팁', tabBarIcon: icons.tips }} />
     </Tabs>

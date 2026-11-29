@@ -9,6 +9,8 @@ import { newId, useStore } from '../store';
 import { useTheme } from '../theme';
 import { DateField } from './DateField';
 import { CategoryPanel, DayPanel, InstitutionPanel } from './Pickers';
+import { HoldingsEditor } from './Stocks';
+import { holdingsValue, type Holding } from '../logic/stocks';
 import { Btn, Field, Input, Logo, MoneyInput, Preview, Row, Seg, SelectButton } from './ui';
 
 /** 화면 가운데에 뜨는 팝업. 내용이 길면 화면 높이까지 늘어나고 그 안에서 스크롤 */
@@ -57,14 +59,15 @@ function InstButtonContent({ inst }: { inst: string }) {
 type AssetDraft = {
   name: string; inst: string; sub: SubKey; kind: 'fixed' | 'rec';
   amt: number | null; init: number | null; monthly: number | null; day: number; start: string; end: string; skips: string[]; refund: number | null;
+  holdings: Holding[]; cash: number | null; stockMode: 'hold' | 'fixed';
 };
-const emptyAsset: AssetDraft = { name: '', inst: '', sub: 'deposit', kind: 'fixed', amt: null, init: null, monthly: null, day: 25, start: '', end: '', skips: [], refund: 100 };
+const emptyAsset: AssetDraft = { name: '', inst: '', sub: 'deposit', kind: 'fixed', amt: null, init: null, monthly: null, day: 25, start: '', end: '', skips: [], refund: 100, holdings: [], cash: null, stockMode: 'hold' };
 
-export function AssetForm({ editing, visible, onClose, initialSub, onSwitchToLoan }: {
-  editing: Asset | null; visible: boolean; onClose: () => void; initialSub?: SubKey; onSwitchToLoan?: () => void;
+export function AssetForm({ editing, visible, onClose, initialSub, initialName, onSwitchToLoan }: {
+  editing: Asset | null; visible: boolean; onClose: () => void; initialSub?: SubKey; initialName?: string; onSwitchToLoan?: (name: string) => void;
 }) {
   const t = useTheme();
-  const { now, saveAsset, removeAsset } = useStore();
+  const { now, saveAsset, removeAsset, prices, pricedAt } = useStore();
   const [f, setF] = useState<AssetDraft>(emptyAsset);
   const [panel, setPanel] = useState<'sub' | 'inst' | 'day' | null>(null);
   const [histOpen, setHistOpen] = useState(false);
@@ -78,7 +81,8 @@ export function AssetForm({ editing, visible, onClose, initialSub, onSwitchToLoa
       name: a.name, inst: a.inst, sub: a.sub, kind: a.kind,
       amt: a.kind === 'fixed' ? a.amt : null, init: a.kind === 'rec' && a.amt ? a.amt : null,
       monthly: a.monthly ?? null, day: a.day ?? 25, start: a.start ?? '', end: a.end ?? '', skips: a.skips ?? [], refund: a.refund ?? 100,
-    } : { ...emptyAsset, sub: initialSub ?? 'deposit', ...(initialSub === 'ins_cover' ? { kind: 'rec' as const, start: toISO(now) } : {}) });
+      holdings: a.holdings ?? [], cash: a.cash ?? null, stockMode: a.holdings?.length || (a.sub === 'isa' || a.sub === 'general') && !a.amt ? 'hold' : 'fixed',
+    } : { ...emptyAsset, name: initialName ?? '', sub: initialSub ?? 'deposit', ...(initialSub === 'ins_cover' ? { kind: 'rec' as const, start: toISO(now) } : {}) });
     setPanel(null); setHistOpen(false); setConfirmDel(false); setError('');
   }, [visible, editing]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -86,9 +90,11 @@ export function AssetForm({ editing, visible, onClose, initialSub, onSwitchToLoa
   const toggle = (p: typeof panel) => setPanel((x) => (x === p ? null : p));
   const ins = f.sub === 'ins_save' || f.sub === 'ins_cover';
   const cover = f.sub === 'ins_cover';
+  const stock = f.sub === 'isa' || f.sub === 'general';
+  const byHoldings = stock && f.stockMode === 'hold';
 
   const pickSub = (k: SubKey | 'loan') => {
-    if (k === 'loan') { onSwitchToLoan?.(); return; }
+    if (k === 'loan') { onSwitchToLoan?.(f.name); return; }
     const sub = k;
     // 새 분류에 없는 기관이면 선택을 풀어 줌
     const i = instOf(f.inst);
@@ -105,6 +111,12 @@ export function AssetForm({ editing, visible, onClose, initialSub, onSwitchToLoa
   const submit = () => {
     if (!f.name.trim()) return setError('이름을 입력해 주세요');
     if (!f.inst) { setPanel('inst'); return setError('기관을 선택해 주세요'); }
+    if (byHoldings) {
+      if (!f.holdings.length) return setError('종목을 하나 이상 담아 주세요');
+      saveAsset({ id: editing?.id ?? newId(), name: f.name.trim(), inst: f.inst, sub: f.sub, kind: 'fixed',
+        amt: (f.cash ?? 0) + holdingsValue(f.holdings, prices), holdings: f.holdings, cash: f.cash ?? 0, priced: pricedAt });
+      return onClose();
+    }
     if (f.kind === 'fixed' && f.amt == null) return setError(ins ? '현재 해지환급금을 입력해 주세요' : '현재 잔액을 입력해 주세요');
     if (f.kind === 'rec') {
       if (!f.monthly) return setError(ins ? '월 보험료를 입력해 주세요' : '월 납입액을 입력해 주세요');
@@ -153,14 +165,21 @@ export function AssetForm({ editing, visible, onClose, initialSub, onSwitchToLoa
       {panel === 'sub' && <CategoryPanel value={f.sub} onPick={pickSub} withLoan={!editing && !!onSwitchToLoan} />}
       {panel === 'inst' && <InstitutionPanel group={f.sub} value={f.inst} onPick={(inst) => { set({ inst, name: !f.name || f.name === f.inst ? inst : f.name }); setPanel(null); }} />}
 
-      {!cover && (
+      {stock && (
+        <Seg fill testID="stock-mode" value={f.stockMode} onChange={(stockMode) => set({ stockMode, kind: 'fixed' })}
+          options={[{ key: 'hold', label: '종목으로 입력' }, { key: 'fixed', label: '평가금액 직접 입력' }]} />
+      )}
+      {byHoldings && (
+        <HoldingsEditor holdings={f.holdings} onChange={(holdings) => set({ holdings })} cash={f.cash} onCash={(cash) => set({ cash })} prices={prices} />
+      )}
+      {!cover && !byHoldings && (
         <Seg fill testID="kind" value={f.kind} onChange={(kind) => set({ kind, start: kind === 'rec' && !f.start ? toISO(now) : f.start })}
           options={ins ? [{ key: 'fixed', label: '환급금 직접 입력' }, { key: 'rec', label: '매달 납부' }] : [{ key: 'fixed', label: '잔액 직접 입력' }, { key: 'rec', label: '매달 납입' }]} />
       )}
       {cover && <Text style={{ color: t.muted, fontSize: 12 }}>보장형은 돌려받지 않는 돈이라 자산에 넣지 않고, 매달 나가는 보험료로 표시해요.</Text>}
 
-      {f.kind === 'fixed' ? (
-        <Field label={ins ? '현재 해지환급금(원)' : '현재 잔액(원)'}>
+      {byHoldings ? null : f.kind === 'fixed' ? (
+        <Field label={ins ? '현재 해지환급금(원)' : stock ? '현재 평가금액(원)' : '현재 잔액(원)'}>
           <MoneyInput testID="amt" value={f.amt} onChange={(amt) => set({ amt })} placeholder="0" />
         </Field>
       ) : (
@@ -198,7 +217,7 @@ export function AssetForm({ editing, visible, onClose, initialSub, onSwitchToLoa
             : cover ? <Preview items={[
                 ['다음 자동 납부', info.next ? fmtD(info.next) : '없음 (만료)'],
                 ['지금까지 납부', `${info.paid}회${info.totalN ? ` / ${info.totalN}회` : ''}`],
-                ['낸 보험료 합계', '−' + won(info.balance)],
+                ['낸 보험료 합계', info.balance ? '−' + won(info.balance) : '0원'],
                 ['자산 계산', '넣지 않음 (보장형)'],
               ]} />
             : <Preview items={[
@@ -249,8 +268,8 @@ function History({ open, onToggle, past, onSkip }: { open: boolean; onToggle: ()
 type LoanDraft = { name: string; inst: string; principal: number | null; monthly: number | null; day: number; start: string; end: string };
 const emptyLoan: LoanDraft = { name: '', inst: '', principal: null, monthly: null, day: 25, start: '', end: '' };
 
-export function LoanForm({ editing, visible, onClose, onSwitchToAsset }: {
-  editing: Loan | null; visible: boolean; onClose: () => void; onSwitchToAsset?: (sub: SubKey) => void;
+export function LoanForm({ editing, visible, onClose, onSwitchToAsset, initialName }: {
+  editing: Loan | null; visible: boolean; onClose: () => void; onSwitchToAsset?: (sub: SubKey, name: string) => void; initialName?: string;
 }) {
   const t = useTheme();
   const { now, saveLoan, removeLoan } = useStore();
@@ -261,7 +280,7 @@ export function LoanForm({ editing, visible, onClose, onSwitchToAsset }: {
 
   useEffect(() => {
     if (!visible) return;
-    setF(editing ? { ...editing, monthly: editing.monthly || null } : { ...emptyLoan, start: toISO(now) });
+    setF(editing ? { ...editing, monthly: editing.monthly || null } : { ...emptyLoan, name: initialName ?? '', start: toISO(now) });
     setPanel(null); setConfirmDel(false); setError('');
   }, [visible, editing]);
 
@@ -306,7 +325,7 @@ export function LoanForm({ editing, visible, onClose, onSwitchToAsset }: {
               <Text style={{ fontSize: 16, color: t.fg }}>대출</Text>
             </SelectButton>
           </Field>
-          {panel === 'sub' && <CategoryPanel value="loan" withLoan onPick={(k) => { if (k !== 'loan') onSwitchToAsset(k); else setPanel(null); }} />}
+          {panel === 'sub' && <CategoryPanel value="loan" withLoan onPick={(k) => { if (k !== 'loan') onSwitchToAsset(k, f.name); else setPanel(null); }} />}
         </>
       )}
       <Row>

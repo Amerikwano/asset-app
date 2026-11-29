@@ -30,7 +30,7 @@ export default function LedgerScreen() {
   // 문자 자동 연결로 들어왔을 때 결과 안내
   useEffect(() => {
     if (params.month) setMonth(params.month);
-    if (params.added != null) setNotice(+params.added ? `문자에서 ${params.added}건을 추가했어요` : '이미 추가된 문자예요');
+    if (params.added != null) setNotice(+params.added > 0 ? `문자에서 ${params.added}건을 추가했어요` : +params.added < 0 ? '결제·입금 문자가 아니라서 추가하지 않았어요' : '이미 추가된 문자예요');
   }, [params.added, params.month]);
 
   const [y, m] = month.split('-').map(Number);

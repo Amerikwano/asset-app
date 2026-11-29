@@ -17,8 +17,9 @@ export function useSimulation(goal: Goal | null) {
 export function useLedgerGuess() {
   const { txs, now } = useStore();
   return useMemo(() => {
-    const from = new Date(now.getFullYear(), now.getMonth() - 2, 1);
-    const recent = txs.filter((x) => new Date(x.date) >= from);
+    // 지난 석 달(이번 달은 아직 안 끝나서 뺌)
+    const from = new Date(now.getFullYear(), now.getMonth() - 3, 1), to = new Date(now.getFullYear(), now.getMonth(), 1);
+    const recent = txs.filter((x) => { const d = new Date(x.date); return d >= from && d < to; });
     const salary = [...recent].filter((x) => x.type === 'in' && x.category === '월급').sort((a, b) => b.date.localeCompare(a.date))[0]?.amount ?? null;
     const months = new Set(recent.filter((x) => x.type === 'out').map((x) => x.date.slice(0, 7)));
     const out = recent.filter((x) => x.type === 'out').reduce((t, x) => t + x.amount, 0);

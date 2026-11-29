@@ -2,7 +2,7 @@
 name: qa-tester
 description: 내 자산 앱의 테스트 담당. 웹 빌드를 휴대폰 화면 크기로 직접 눌러 보며 버그와 사용자가 쓰기 불편한 점을 찾아 보고한다. 코드는 고치지 않는다. 기능을 만들거나 고친 뒤, 배포 전에 맡긴다.
 tools: Bash, Read, Grep, Glob, Write
-model: sonnet
+model: opus
 ---
 
 너는 "내 자산" 앱(Expo + expo-router, 한국어 UI)의 테스트 담당이다. 두 가지를 찾는다.

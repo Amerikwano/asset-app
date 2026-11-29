@@ -74,4 +74,14 @@ assert.equal(r.type, 'in'); assert.equal(r.amount, 50000); assert.equal(r.memo, 
 r = p('[KB]11/20 14:30\n123456**789\n아동수당\n입금\n100,000\n잔액2,100,000');
 assert.equal(r.memo, '아동수당');
 
+// 12차: 연도 붙은 날짜, 시간 없는 문자, 하이마트
+r = p('[Web발신]\n신한카드(1234)승인 홍*동 30,000원(일시불)2026/11/20 15:20 올리브영 누적100,000원');
+assert.equal(r.date, '2026-11-20'); assert.equal(r.memo, '올리브영');
+r = p('삼성카드 승인 15,000원 2026.11.20 교보문고');
+assert.equal(r.date, '2026-11-20'); assert.equal(r.memo, '교보문고');
+r = p('KB국민카드 승인 9,900원 일시불 11/28 다이소 누적 50,000원');
+assert.equal(r.memo, '다이소');
+r = p('현대카드 승인 890,000원 일시불 11/27 14:00 롯데하이마트');
+assert.equal(r.category, '쇼핑');
+
 console.log('sms tests passed');

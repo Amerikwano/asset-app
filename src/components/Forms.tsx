@@ -14,17 +14,32 @@ import { holdingsValue, type Holding } from '../logic/stocks';
 import { Btn, Field, Input, Logo, MoneyInput, Preview, Row, Seg, SelectButton } from './ui';
 
 /** 화면 가운데에 뜨는 팝업. 내용이 길면 화면 높이까지 늘어나고 그 안에서 스크롤 */
+/** 웹(아이폰 사파리)에서 키보드가 차지하지 않은 '보이는 영역' */
+function useVisibleArea() {
+  const [area, setArea] = useState<{ top: number; height: number } | null>(null);
+  useEffect(() => {
+    const vv = Platform.OS === 'web' ? (globalThis as { visualViewport?: VisualViewport }).visualViewport : undefined;
+    if (!vv) return;
+    const on = () => setArea(vv.height < window.innerHeight - 1 ? { top: vv.offsetTop, height: vv.height } : null);
+    vv.addEventListener('resize', on); vv.addEventListener('scroll', on);
+    return () => { vv.removeEventListener('resize', on); vv.removeEventListener('scroll', on); };
+  }, []);
+  return area;
+}
+
 export function CenterModal({ visible, onClose, title, children, footer, testID }: {
   visible: boolean; onClose: () => void; title: string; children: ReactNode; footer: ReactNode; testID?: string;
 }) {
   const t = useTheme();
   const inset = useSafeAreaInsets();
+  const area = useVisibleArea();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <Pressable onPress={onClose} accessibilityLabel="닫기"
-          style={{ flex: 1, backgroundColor: t.scrim, justifyContent: 'center', alignItems: 'center',
-            paddingTop: inset.top + 16, paddingBottom: inset.bottom + 16, paddingHorizontal: 16 }}>
+          style={[{ flex: 1, backgroundColor: t.scrim, justifyContent: 'center', alignItems: 'center',
+            paddingTop: inset.top + 16, paddingBottom: inset.bottom + 16, paddingHorizontal: 16 },
+            area && { position: 'absolute', left: 0, right: 0, top: area.top, height: area.height, flex: undefined, paddingTop: 8, paddingBottom: 8 }]}>
           <Pressable testID={testID} onPress={() => {}} style={{ width: '100%', maxWidth: 440, maxHeight: '100%', backgroundColor: t.card, borderRadius: 20, overflow: 'hidden' }}>
             <ScrollView contentContainerStyle={{ padding: 18, gap: 10 }} keyboardShouldPersistTaps="handled" bounces={false}>
               <Text style={{ fontSize: 18, fontWeight: '700', color: t.fg }}>{title}</Text>

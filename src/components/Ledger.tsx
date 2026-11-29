@@ -89,7 +89,7 @@ export function TxList({ list, onEdit }: { list: Tx[]; onEdit: (x: Tx) => void }
                 </View>
                 <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                   <Text numberOfLines={1} style={{ color: t.fg, fontSize: 15 }}>{x.memo || x.category}</Text>
-                  <Text numberOfLines={1} style={{ color: t.muted, fontSize: 12 }}>
+                  <Text numberOfLines={2} style={{ color: t.muted, fontSize: 12 }}>
                     {[refund ? '승인취소' : x.category, x.time, x.from, x.source === 'sms' ? '문자' : null].filter(Boolean).join(' · ')}
                   </Text>
                 </View>
@@ -109,7 +109,7 @@ export function TxList({ list, onEdit }: { list: Tx[]; onEdit: (x: Tx) => void }
 
 type Draft = { type: TxType; amount: number | null; date: string; category: string; memo: string };
 
-export function TxForm({ visible, editing, onClose }: { visible: boolean; editing: Tx | null; onClose: () => void }) {
+export function TxForm({ visible, editing, onClose, month, onSaved }: { visible: boolean; editing: Tx | null; onClose: () => void; month?: string; onSaved?: (date: string) => void }) {
   const t = useTheme();
   const { now, saveTx, removeTx } = useStore();
   const [f, setF] = useState<Draft>({ type: 'out', amount: null, date: '', category: '식비', memo: '' });
@@ -119,7 +119,7 @@ export function TxForm({ visible, editing, onClose }: { visible: boolean; editin
   useEffect(() => {
     if (!visible) return;
     setF(editing ? { type: editing.type, amount: Math.abs(editing.amount), date: editing.date, category: editing.category, memo: editing.memo }
-      : { type: 'out', amount: null, date: toISO(now), category: '식비', memo: '' });
+      : { type: 'out', amount: null, date: month && month !== toISO(now).slice(0, 7) ? `${month}-01` : toISO(now), category: '식비', memo: '' });
     setError(''); setConfirmDel(false);
   }, [visible, editing, now]);
 
@@ -131,6 +131,7 @@ export function TxForm({ visible, editing, onClose }: { visible: boolean; editin
     if (!f.date) return setError('날짜를 선택해 주세요');
     const sign = editing && editing.amount < 0 ? -1 : 1; // 취소 내역은 음수 유지
     saveTx({ ...(editing ?? { id: newId(), source: 'manual' as const }), type: f.type, amount: sign * f.amount, date: f.date, category: f.category, memo: f.memo.trim() });
+    onSaved?.(f.date);
     onClose();
   };
 
@@ -200,7 +201,7 @@ export function SmsImport({ visible, onClose, onDone }: { visible: boolean; onCl
   const footer = (
     <>
       <Btn testID="cancel" title="취소" onPress={onClose} />
-      <Btn testID="sms-add" title={fresh ? `${fresh}건 추가` : '추가'} kind="primary" onPress={() => fresh && add()} />
+      <Btn testID="sms-add" title={fresh ? `${fresh}건 추가` : '추가'} kind={fresh ? 'primary' : 'plain'} onPress={() => fresh && add()} />
     </>
   );
 
@@ -218,7 +219,7 @@ export function SmsImport({ visible, onClose, onDone }: { visible: boolean; onCl
           ) : rows.map((x, i) => (
             <View key={i} style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
               <Text style={{ color: t.muted, fontSize: 12, width: 72 }}>{fmtD(parseDate(x.date)!).slice(5)} {x.time ?? ''}</Text>
-              <Text numberOfLines={1} style={{ flex: 1, color: t.fg, fontSize: 13 }}>{x.memo || '(내용 없음)'} · {x.category}{x.canceled ? ' · 취소' : ''}{x.dup ? ' · 이미 있음' : ''}</Text>
+              <Text numberOfLines={2} style={{ flex: 1, color: t.fg, fontSize: 13 }}>{x.memo || '(내용 없음)'} · {x.category}{x.canceled ? ' · 취소' : ''}{x.dup ? ' · 이미 있음' : ''}</Text>
               <Text style={{ color: x.type === 'in' || x.amount < 0 ? t.ok : t.fg, fontSize: 13, fontWeight: '600', fontVariant: ['tabular-nums'] }}>
                 {x.type === 'in' || x.amount < 0 ? '+' : '−'}{won(Math.abs(x.amount))}
               </Text>

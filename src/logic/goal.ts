@@ -69,7 +69,11 @@ export function simulate({ goal, assets, loans, now }: SimInput): SimResult {
     return recurringNow;
   };
 
+  // 시뮬레이션 안에서 매달 들어오는 돈(대출 상환 전). 대출 상환·만기 일시상환은 줄어든 부채만큼 현금에서 빠진다
+  const incomeAt = (d: Date) => (useSalary ? Math.max(0, (goal.salary ?? 0) - (goal.spend ?? 0) - coverPayAt(d)) : recurringNow);
+
   const path = [{ date: now, net: start }];
+  let prevDebt = debtOf(now);
   let reachedAt: Date | null = start >= goal.amount ? now : null;
   let months: number | null = reachedAt ? 0 : null;
 
@@ -78,7 +82,7 @@ export function simulate({ goal, assets, loans, now }: SimInput): SimResult {
     // 수익
     (Object.keys(bal) as CatKey[]).forEach((k) => { bal[k] *= 1 + (goal.rates[k] ?? 0) / 100 / 12; });
     // 매달 모으는 돈: 진행 중인 적금·연금은 각자 묶음으로, 나머지는 현금
-    let save = monthlySaveAt(d);
+    let save = incomeAt(d);
     for (const a of rec) {
       if (!activeAt(a, d)) continue;
       const amt = Math.min(save, a.monthly ?? 0);
@@ -86,7 +90,11 @@ export function simulate({ goal, assets, loans, now }: SimInput): SimResult {
       save -= amt;
     }
     bal.cash += save;
-    const net = sum() - debtOf(d);
+    // 이번 달 줄어든 부채(매달 상환 + 만기에 남은 금액)는 모은 돈으로 갚는다 → 만기에 순자산이 튀지 않음
+    const debt = debtOf(d);
+    bal.cash -= Math.max(0, prevDebt - debt);
+    prevDebt = debt;
+    const net = sum() - debt;
     path.push({ date: d, net });
     if (net >= goal.amount) { reachedAt = d; months = m; }
   }

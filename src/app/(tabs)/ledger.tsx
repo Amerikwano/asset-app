@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -30,6 +30,7 @@ export default function LedgerScreen() {
   // 문자 자동 연결로 들어왔을 때 결과 안내
   useEffect(() => {
     if (params.month) setMonth(params.month);
+    if (params.added != null) router.setParams({ added: undefined, month: undefined });
     if (params.added != null) setNotice(+params.added > 0 ? `문자에서 ${params.added}건을 추가했어요` : +params.added < 0 ? '결제·입금 문자가 아니라서 추가하지 않았어요' : '이미 추가된 문자예요');
   }, [params.added, params.month]);
 
@@ -72,7 +73,8 @@ export default function LedgerScreen() {
         <AutoGuide />
       </ScrollView>
 
-      <TxForm visible={form.open} editing={form.editing} onClose={() => setForm({ open: false, editing: null })} />
+      <TxForm visible={form.open} editing={form.editing} month={month} onClose={() => setForm({ open: false, editing: null })}
+        onSaved={(d) => setMonth(d.slice(0, 7))} />
       <SmsImport visible={smsOpen} onClose={() => setSmsOpen(false)}
         onDone={(n, mo) => { setNotice(n ? `문자에서 ${n}건을 추가했어요` : '이미 추가된 문자예요'); if (mo) setMonth(mo); }} />
     </View>

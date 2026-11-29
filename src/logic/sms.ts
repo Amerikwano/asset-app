@@ -36,6 +36,7 @@ const CATEGORY_RULES: [string, RegExp][] = [
   ['이자·배당', /이자|배당|결산/],
   ['환불', /환불|취소환급/],
   ['카페·간식', /스타벅스|커피|카페|투썸|이디야|메가|빽다방|컴포즈|폴바셋|베이커리|파리바게|뚜레쥬르|던킨|배스킨|설빙/],
+  ['쇼핑', /하이마트|전자랜드|삼성스토어|LG베스트샵/],
   ['식비', /배달의민족|배민|요기요|쿠팡이츠|식당|김밥|치킨|피자|버거|맥도날드|롯데리아|맘스터치|분식|국밥|한식|중식|일식|고기|마트|이마트|홈플러스|롯데마트|하나로|GS25|CU|세븐일레븐|이마트24|편의점|코스트코|노브랜드|정육|반찬/],
   ['교통', /택시|카카오T|티머니|교통|버스|지하철|코레일|SRT|주유|오일|에너지|GS칼텍스|SK에너지|S-OIL|현대오일|하이패스|주차/],
   ['쇼핑', /쿠팡|11번가|G마켓|지마켓|옥션|SSG|무신사|올리브영|다이소|네이버페이|카카오페이|29CM|지그재그|에이블리|백화점|아울렛|이케아/],
@@ -90,7 +91,8 @@ export function parseSms(raw: string, now: Date): Omit<Tx, 'id' | 'category'> & 
   if (!amount) return null;
 
   // 날짜·시간: MM/DD HH:MM (연도는 오늘 기준, 미래 달이면 작년)
-  const dm = flat.match(/(\d{1,2})[/.-](\d{1,2})\s*(\d{1,2}:\d{2})?/);
+  // 연도가 붙은 날짜(2026/11/20, 2026.11.20)는 연도를 떼고 읽는다
+  const dm = flat.replace(/\b20\d{2}[/.-](?=\d{1,2}[/.-]\d{1,2})/g, '').match(/(\d{1,2})[/.-](\d{1,2})\s*(\d{1,2}:\d{2})?/);
   let y = now.getFullYear(), mo = now.getMonth() + 1, d = now.getDate(), time: string | undefined;
   if (dm && +dm[1] >= 1 && +dm[1] <= 12 && +dm[2] >= 1 && +dm[2] <= 31) {
     mo = +dm[1]; d = +dm[2]; time = dm[3];
@@ -125,11 +127,17 @@ function findMemo(text: string, type: TxType): string {
     /^\d{2,6}[-*][\d*-]+$/.test(l) || /^\d{1,2}[/.-]\d{1,2}(\s+\d{1,2}:\d{2})?$/.test(l) || /\*/.test(l) && l.length <= 5;
 
   // 한 줄 문자: 시간 뒤에 오는 글자 (예: "... 11/29 12:34 스타벅스 누적...")
-  const one = text.replace(/\n/g, ' ');
+  const one = text.replace(/\n/g, ' ').replace(/\b20\d{2}[/.-](?=\d{1,2}[/.-]\d{1,2})/g, '');
   const afterTime = one.match(/\d{1,2}[/.-]\d{1,2}\s+\d{1,2}:\d{2}\s+(.+?)(?:\s+(?:누적|잔액|잔고)|$)/);
   if (afterTime && !/입금|출금/.test(afterTime[1])) { // 은행 입출금 문자는 아래 규칙으로
     const m = stripRef(afterTime[1].replace(/[\d,]+\s*원.*$/, '')).replace(/\(?(일시불|할부\d*개?월?)\)?/g, '').trim();
     if (m && !/^(입금|출금|승인)/.test(m) && !/^[\d,\s원]+$/.test(m)) return clean(m);
+  }
+  // 시간 없이 날짜 뒤에 가게 이름이 오는 카드 문자: "... 11/28 가게이름 누적..."
+  const afterDate = type === 'out' && !/입금|출금/.test(one) ? one.match(/\d{1,2}[/.-]\d{1,2}\s+([^\d\s][^\n]*?)(?:\s+(?:누적|잔액|잔고)|$)/) : null;
+  if (afterDate) {
+    const m = clean(stripRef(afterDate[1]));
+    if (m) return m;
   }
   // 여러 줄 문자: 의미 있는 줄 중 마지막(카드) 또는 이름처럼 보이는 줄(입금)
   const cands = lines.filter((l) => !junk(l) && !ISSUERS.some((n) => l.startsWith(n) && /승인|카드|은행|뱅크|입금|출금/.test(l)));

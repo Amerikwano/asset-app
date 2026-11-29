@@ -63,10 +63,10 @@ export default function GoalsScreen() {
           </Row>
           <Row>
             <Field label="월 실수령액(원)">
-              <MoneyInput testID="goal-salary" value={g.salary} onChange={(salary) => set({ salary })} placeholder={guess.salary ? guess.salary.toLocaleString('ko-KR') : '선택'} />
+              <MoneyInput testID="goal-salary" value={g.salary} onChange={(salary) => set({ salary })} placeholder="선택" />
             </Field>
             <Field label="한 달 생활비(원)">
-              <MoneyInput testID="goal-spend" value={g.spend} onChange={(spend) => set({ spend })} placeholder={guess.spend ? guess.spend.toLocaleString('ko-KR') : '선택'} />
+              <MoneyInput testID="goal-spend" value={g.spend} onChange={(spend) => set({ spend })} placeholder="선택" />
             </Field>
           </Row>
           {(guess.salary || guess.spend) && (g.salary == null || g.spend == null) ? (
@@ -86,15 +86,15 @@ export default function GoalsScreen() {
             월급과 생활비를 넣으면 (월급 − 생활비 − 대출 상환)을 매달 모은다고 계산해요. 비워 두면 지금 매달 납입하는 적금·연금만 모은다고 봐요.
           </Text>
           <Pressable onPress={() => setShowRates((x) => !x)} testID="goal-rates-toggle">
-            <Text style={{ color: t.muted, fontSize: 13 }}>기대 수익률 {showRates ? '접기 ▲' : `현금 ${g.rates.cash}% · 연금 ${g.rates.pension}% · 주식 ${g.rates.stock}% ▼`}</Text>
+            <Text style={{ color: t.muted, fontSize: 13 }}>기대 수익률 {showRates ? '접기 ▲' : `현금 ${g.rates.cash}% · 연금 ${g.rates.pension}% · 주식 ${g.rates.stock}% · 보험 ${g.rates.insurance ?? 2}% ▼`}</Text>
           </Pressable>
           {showRates && assets.length === 0 && (
-            <Text testID="rate-hint" style={{ color: t.warn, fontSize: 12 }}>아직 등록한 자산이 없어서 수익률이 결과에 반영되지 않아요. 자산 탭에서 먼저 넣어 주세요.</Text>
+            <Text testID="rate-hint" style={{ color: t.warn, fontSize: 12 }}>연금·주식·보험 자산이 아직 없어서 그 수익률은 결과에 반영되지 않아요. 매달 모으는 돈은 현금 수익률로 계산해요.</Text>
           )}
           {showRates && (
             <Row>
               {CATS.map((c) => (
-                <Field key={c.key} label={`${c.name} (연 %)`}>
+                <Field key={c.key} label={`${c.name} %`}>
                   <RateInput testID={`rate-${c.key}`} value={g.rates[c.key] ?? 0} onChange={(v) => set({ rates: { ...g.rates, [c.key as CatKey]: v } })} />
                 </Field>
               ))}
@@ -111,7 +111,7 @@ export default function GoalsScreen() {
               <Text testID="goal-reach" style={{ color: t.fg, fontSize: 26, fontWeight: '800', marginTop: 2 }}>{reachText(r)}{r.months ? '에 모여요' : ''}</Text>
               {r.months ? <Text style={{ color: t.muted, fontSize: 14, marginTop: 2 }}>지금부터 {durationText(r.months)}</Text> : null}
             </View>
-            <GoalChart result={r} goal={g.amount} />
+            {r.months !== 0 && <GoalChart result={r} goal={g.amount} />}
             <View style={{ gap: 8 }}>
               {([
                 ['지금 순자산 (자산 − 대출)', won(r.start)],

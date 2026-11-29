@@ -45,4 +45,16 @@ assert.ok(r.months! > 0 && r.months! <= 15);
 r = simulate({ goal: { amount: 1e13, salary: null, spend: null, rates: noRate }, assets: [cash], loans: [], now });
 assert.equal(r.reachedAt, null);
 
+// 만기 일시상환 대출: 만기에 남은 돈을 모은 돈으로 갚으므로 순자산이 튀지 않는다
+// 순자산 500만(현금 1,000만 − 대출 500만, 6개월 뒤 만기)에서 월 100만씩 → 2,000만까지 15개월
+r = simulate({
+  goal: { amount: 20_000_000, salary: 3_000_000, spend: 2_000_000, rates: noRate },
+  assets: [cash],
+  loans: [{ id: 'l2', name: '전세', inst: '', principal: 5_000_000, monthly: 0, day: 1, start: '2026-01-01', end: '2027-05-29' }],
+  now,
+});
+assert.equal(r.start, 5_000_000);
+assert.equal(r.months, 15);
+assert.ok(r.path.every((p, i) => i === 0 || p.net - r.path[i - 1].net <= 1_000_001), '순자산이 한 달에 모으는 돈보다 많이 뛰면 안 됨');
+
 console.log('goal tests passed');

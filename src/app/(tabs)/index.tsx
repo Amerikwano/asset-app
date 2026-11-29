@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { Pressable, ScrollView, Text, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GoalSummary } from '../../components/Goal';
 import { MonthTotals, monthKeyOf } from '../../components/Ledger';
@@ -11,7 +11,7 @@ import { won } from '../../logic/format';
 import { useStore } from '../../store';
 import { useTheme } from '../../theme';
 
-function ResetCard() {
+function ResetCard({ onOpen }: { onOpen: () => void }) {
   const t = useTheme();
   const { hasSample, clearSample, resetAll } = useStore();
   const [ask, setAsk] = useState(false);
@@ -22,11 +22,11 @@ function ResetCard() {
       {!ask ? (
         <View style={{ flexDirection: 'row', gap: 16 }}>
           {hasSample && (
-            <Pressable testID="home-clear-sample" onPress={() => { clearSample(); setDone('예시 데이터를 지웠어요'); }} hitSlop={8}>
+            <Pressable testID="home-clear-sample" onPress={() => { clearSample(); setDone('예시 데이터를 지웠어요'); }} hitSlop={8} style={{ paddingVertical: 11, paddingHorizontal: 6 }}>
               <Text style={{ color: t.muted, fontSize: 13, textDecorationLine: 'underline' }}>예시 지우기</Text>
             </Pressable>
           )}
-          <Pressable testID="reset-all" onPress={() => { setAsk(true); setDone(''); }} hitSlop={8}>
+          <Pressable testID="reset-all" onPress={() => { setAsk(true); setDone(''); setTimeout(onOpen, 50); }} hitSlop={8} style={{ paddingVertical: 11, paddingHorizontal: 6 }}>
             <Text style={{ color: t.muted, fontSize: 13, textDecorationLine: 'underline' }}>데이터 초기화</Text>
           </Pressable>
         </View>
@@ -52,11 +52,12 @@ export default function Home() {
   const { now, txs } = useStore();
   const { total, debt } = useTotals();
   const month = monthKeyOf(now);
+  const scrollRef = useRef<ScrollViewInstance>(null); // 초기화 확인 카드가 열리면 보이게 끝까지 내림
   const hasTx = txs.some((x) => x.date.startsWith(month));
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <ScrollView onScroll={onScroll} scrollEventThrottle={16}
+      <ScrollView ref={scrollRef} onScroll={onScroll} scrollEventThrottle={16}
         contentContainerStyle={{ paddingTop: inset.top + 12, paddingBottom: navSpace + 16, paddingHorizontal: 16, gap: 18, maxWidth: 480, width: '100%', alignSelf: 'center' }}>
         <View style={{ marginHorizontal: 4 }}>
           <Text style={{ color: t.fg, fontSize: 22, fontWeight: '700' }}>홈</Text>
@@ -78,7 +79,7 @@ export default function Home() {
 
         {/* 목표 시뮬레이션 요약 */}
         <GoalSummary />
-        <ResetCard />
+        <ResetCard onOpen={() => scrollRef.current?.scrollToEnd({ animated: true })} />
       </ScrollView>
     </View>
   );

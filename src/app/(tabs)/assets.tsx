@@ -31,7 +31,7 @@ function SectionHead({ title, count, onAdd, testID }: { title: string; count?: n
 export default function AssetsScreen() {
   const t = useTheme();
   const inset = useSafeAreaInsets();
-  const { ready, assets, loans, fillSample } = useStore();
+  const { ready, assets, loans, fillSample, hasSample, clearSample } = useStore();
   const onScroll = useNavScroll();
   const navSpace = useNavSpace();
   const navHidden = useNavHidden();
@@ -44,6 +44,14 @@ export default function AssetsScreen() {
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <ScrollView onScroll={onScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingTop: inset.top + 12, paddingBottom: navSpace + 64, paddingHorizontal: 16, gap: 18, maxWidth: 480, width: '100%', alignSelf: 'center' }}>
         <Text style={{ color: t.fg, fontSize: 22, fontWeight: '700', marginHorizontal: 4 }}>자산</Text>
+        {hasSample && (
+          <View style={{ backgroundColor: t.card, borderRadius: 14, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 10, borderLeftWidth: 4, borderLeftColor: t.warn }}>
+            <Text style={{ flex: 1, color: t.fg, fontSize: 13, lineHeight: 18 }}>예시 데이터가 들어 있어요. 내 자산을 넣기 전에 지워 주세요.</Text>
+            <Pressable testID="clear-sample" onPress={clearSample} style={{ backgroundColor: t.accent, borderRadius: 10, paddingVertical: 9, paddingHorizontal: 14 }}>
+              <Text style={{ color: t.accentFg, fontWeight: '700', fontSize: 13 }}>예시 지우기</Text>
+            </Pressable>
+          </View>
+        )}
         <Summary />
 
         {assets.length === 0 ? (

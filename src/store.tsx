@@ -21,6 +21,9 @@ export const SAMPLE_ASSETS: Asset[] = [
   { id: 's9', name: '삼성증권', inst: '삼성증권', sub: 'isa', kind: 'fixed', amt: 120_000 },
 ];
 
+/** 예시 자산인지: 표시가 있거나(새 방식) 예시와 이름·기관·분류가 같으면(표시 전에 넣은 예시) */
+const isSample = (a: Asset) => !!a.sample || SAMPLE_ASSETS.some((s) => s.name === a.name && s.inst === a.inst && s.sub === a.sub && s.kind === a.kind && s.amt === a.amt);
+
 type Store = {
   ready: boolean;
   now: Date;
@@ -43,6 +46,11 @@ type Store = {
   saveLoan: (l: Loan) => void;
   removeLoan: (id: string) => void;
   fillSample: () => void;
+  /** 예시로 넣은 자산이 있는지 */
+  hasSample: boolean;
+  clearSample: () => void;
+  /** 자산·대출·가계부·목표 모두 지우기 */
+  resetAll: () => void;
 };
 
 const Ctx = createContext<Store | null>(null);
@@ -117,7 +125,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     removeAsset: (id) => setAssets((p) => p.filter((x) => x.id !== id)),
     saveLoan: (l) => setLoans((p) => upsert(p, l)),
     removeLoan: (id) => setLoans((p) => p.filter((x) => x.id !== id)),
-    fillSample: () => setAssets(SAMPLE_ASSETS.map((a) => ({ ...a, id: newId() }))),
+    fillSample: () => setAssets((p) => [...p.filter((a) => !isSample(a)), ...SAMPLE_ASSETS.map((a) => ({ ...a, id: newId(), sample: true }))]),
+    hasSample: assets.some(isSample),
+    clearSample: () => setAssets((p) => p.filter((a) => !isSample(a))),
+    resetAll: () => { setAssets([]); setLoans([]); setTxs([]); setGoal(null); setPrices({}); },
   }), [ready, now, assets, loans, txs, goal, prices, pricedAt]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

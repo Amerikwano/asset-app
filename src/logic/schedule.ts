@@ -28,6 +28,8 @@ export type Asset = {
   cash?: number;
   /** 주식: 현재가 기준 시각 */
   priced?: string;
+  /** '예시로 채워 보기'로 넣은 항목 */
+  sample?: boolean;
 };
 
 export type Loan = {

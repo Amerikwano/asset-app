@@ -1,14 +1,48 @@
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GoalSummary } from '../../components/Goal';
 import { MonthTotals, monthKeyOf } from '../../components/Ledger';
 import { Summary, useTotals } from '../../components/Summary';
 import { useNavScroll, useNavSpace } from '../../components/TabChrome';
-import { Card } from '../../components/ui';
+import { Btn, Card } from '../../components/ui';
 import { won } from '../../logic/format';
 import { useStore } from '../../store';
 import { useTheme } from '../../theme';
+
+function ResetCard() {
+  const t = useTheme();
+  const { hasSample, clearSample, resetAll } = useStore();
+  const [ask, setAsk] = useState(false);
+  const [done, setDone] = useState('');
+  return (
+    <View style={{ gap: 8, alignItems: 'center', paddingTop: 8 }}>
+      {done ? <Text style={{ color: t.ok, fontSize: 13 }}>{done}</Text> : null}
+      {!ask ? (
+        <View style={{ flexDirection: 'row', gap: 16 }}>
+          {hasSample && (
+            <Pressable testID="home-clear-sample" onPress={() => { clearSample(); setDone('예시 데이터를 지웠어요'); }} hitSlop={8}>
+              <Text style={{ color: t.muted, fontSize: 13, textDecorationLine: 'underline' }}>예시 지우기</Text>
+            </Pressable>
+          )}
+          <Pressable testID="reset-all" onPress={() => { setAsk(true); setDone(''); }} hitSlop={8}>
+            <Text style={{ color: t.muted, fontSize: 13, textDecorationLine: 'underline' }}>데이터 초기화</Text>
+          </Pressable>
+        </View>
+      ) : (
+        <Card style={{ gap: 10, alignSelf: 'stretch' }}>
+          <Text style={{ color: t.fg, fontSize: 15, fontWeight: '700' }}>모든 데이터를 지울까요?</Text>
+          <Text style={{ color: t.muted, fontSize: 13, lineHeight: 19 }}>자산·보험·대출·가계부·목표가 모두 지워지고 되돌릴 수 없어요.</Text>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Btn title="취소" onPress={() => setAsk(false)} />
+            <Btn testID="reset-confirm" title="모두 지우기" kind="danger" onPress={() => { resetAll(); setAsk(false); setDone('모든 데이터를 지웠어요'); }} />
+          </View>
+        </Card>
+      )}
+    </View>
+  );
+}
 
 export default function Home() {
   const t = useTheme();
@@ -44,6 +78,7 @@ export default function Home() {
 
         {/* 목표 시뮬레이션 요약 */}
         <GoalSummary />
+        <ResetCard />
       </ScrollView>
     </View>
   );

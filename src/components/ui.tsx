@@ -75,7 +75,8 @@ export function MoneyInput({ value, onChange, placeholder, testID }: { value: nu
       onChangeText={(s) => {
         let d = digits(s);
         // 쉼표만 지워졌으면(숫자는 그대로) 쉼표 앞 숫자를 지운 것으로 처리
-        if (s.length < shown.length && d === digits(shown)) {
+        // 딱 한 글자(쉼표)만 지워진 경우에만: 통째로 붙여 넣은 같은 숫자는 그대로 둔다
+        if (s.length === shown.length - 1 && d === digits(shown) && /,/.test(shown)) {
           let i = 0;
           while (i < s.length && s[i] === shown[i]) i++;
           d = digits(shown.slice(0, i)).slice(0, -1) + digits(shown.slice(i + 1));

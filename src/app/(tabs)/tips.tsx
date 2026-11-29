@@ -5,7 +5,7 @@
  */
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Linking, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { Linking, Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import bundled from '../../../public/tips.json';
 import bundledMarket from '../../../public/market.json';
@@ -43,6 +43,7 @@ async function fetchLiveIndices(): Promise<Market['indices'] | null> {
 /** 오늘의 시장: 지수와 주요 뉴스 (매일 자동 갱신되는 market.json) */
 function MarketCard() {
   const t = useTheme();
+  const narrow = useWindowDimensions().width < 360; // 아이폰 SE 1세대 등
   const [m, setM] = useState<Market>(bundledMarket as Market);
   const [all, setAll] = useState(false);
   const [liveAt, setLiveAt] = useState('');
@@ -89,7 +90,7 @@ function MarketCard() {
         {m.indices.map((x) => (
           <View key={x.name} style={{ flex: 1, backgroundColor: t.bg, borderRadius: 12, padding: 10, gap: 2 }}>
             <Text style={{ color: t.muted, fontSize: 12 }}>{x.name}</Text>
-            <Text style={{ color: t.fg, fontSize: 14, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{x.value}</Text>
+            <Text numberOfLines={1} style={{ color: t.fg, fontSize: narrow ? 12 : 14, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{x.value}</Text>
             <Text style={{ color: color(x.dir), fontSize: 11, fontVariant: ['tabular-nums'] }}>{sign(x.dir)}{x.change}{'\n'}{x.dir < 0 ? '−' : x.dir > 0 ? '+' : ''}{x.ratio}%</Text>
           </View>
         ))}

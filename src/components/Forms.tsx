@@ -253,7 +253,7 @@ function History({ open, onToggle, past, onSkip }: { open: boolean; onToggle: ()
             <View key={p.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 9, paddingHorizontal: 12, borderBottomWidth: 1, borderBottomColor: t.line }}>
               <Text style={{ flex: 1, fontSize: 13, color: p.skipped ? t.muted : t.fg, textDecorationLine: p.skipped ? 'line-through' : 'none' }}>{fmtD(p.date)}</Text>
               <Text style={{ fontSize: 13, color: p.skipped ? t.muted : t.ok, fontVariant: ['tabular-nums'] }}>{p.skipped ? '건너뜀' : '+' + won(p.amt)}</Text>
-              <Pressable testID={`skip-${p.key}`} onPress={() => onSkip(p.key)} hitSlop={4} style={{ backgroundColor: t.bg, borderRadius: 8, minHeight: 36, justifyContent: 'center', paddingHorizontal: 12 }}>
+              <Pressable testID={`skip-${p.key}`} onPress={() => onSkip(p.key)} hitSlop={4} style={{ backgroundColor: t.bg, borderRadius: 8, minHeight: 40, justifyContent: 'center', paddingHorizontal: 12 }}>
                 <Text style={{ fontSize: 13, color: t.fg }}>{p.skipped ? '되돌리기' : '건너뛰기'}</Text>
               </Pressable>
             </View>

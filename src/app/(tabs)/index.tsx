@@ -60,7 +60,7 @@ export default function Home() {
         contentContainerStyle={{ paddingTop: inset.top + 12, paddingBottom: navSpace + 16, paddingHorizontal: 16, gap: 18, maxWidth: 480, width: '100%', alignSelf: 'center' }}>
         <View style={{ marginHorizontal: 4 }}>
           <Text style={{ color: t.fg, fontSize: 22, fontWeight: '700' }}>홈</Text>
-          <Text testID="home-net" style={{ color: t.muted, fontSize: 14, marginTop: 4 }}>순자산 {won(total - debt)}</Text>
+          <Text testID="home-net" style={{ color: t.muted, fontSize: 14, marginTop: 4 }}>순자산 {total - debt < 0 ? '−' : ''}{won(Math.abs(total - debt))}</Text>
         </View>
 
         {/* 전체 자산 그래프 */}

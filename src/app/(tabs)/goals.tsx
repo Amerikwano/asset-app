@@ -80,7 +80,7 @@ export default function GoalsScreen() {
           {(g.salary == null) !== (g.spend == null) ? (
             <Text testID="goal-hint" style={{ color: t.warn, fontSize: 12 }}>월급과 생활비를 둘 다 넣어야 계산에 반영돼요. 지금은 매달 자동 납입만 계산해요.</Text>
           ) : g.salary != null && g.spend != null && g.spend >= g.salary ? (
-            <Text testID="goal-hint" style={{ color: t.warn, fontSize: 12 }}>생활비가 월급보다 많아서 매달 모을 돈이 없어요.</Text>
+            <Text testID="goal-hint" style={{ color: t.warn, fontSize: 12 }}>생활비가 월급과 같거나 많아서 매달 모을 돈이 없어요.</Text>
           ) : null}
           <Text style={{ color: t.muted, fontSize: 12, lineHeight: 17 }}>
             월급과 생활비를 넣으면 (월급 − 생활비 − 대출 상환)을 매달 모은다고 계산해요. 비워 두면 지금 매달 납입하는 적금·연금만 모은다고 봐요.
@@ -88,6 +88,9 @@ export default function GoalsScreen() {
           <Pressable onPress={() => setShowRates((x) => !x)} testID="goal-rates-toggle">
             <Text style={{ color: t.muted, fontSize: 13 }}>기대 수익률 {showRates ? '접기 ▲' : `현금 ${g.rates.cash}% · 연금 ${g.rates.pension}% · 주식 ${g.rates.stock}% ▼`}</Text>
           </Pressable>
+          {showRates && assets.length === 0 && (
+            <Text testID="rate-hint" style={{ color: t.warn, fontSize: 12 }}>아직 등록한 자산이 없어서 수익률이 결과에 반영되지 않아요. 자산 탭에서 먼저 넣어 주세요.</Text>
+          )}
           {showRates && (
             <Row>
               {CATS.map((c) => (

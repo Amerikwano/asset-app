@@ -32,7 +32,7 @@ function ItemRow({ inst, name, meta, value, sub, bar, onPress, last, testID }: {
       <Logo inst={inst} />
       <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
         <Text numberOfLines={1} style={{ color: t.fg, fontSize: 15, fontWeight: '500' }}>{name}</Text>
-        <Text numberOfLines={1} style={{ color: t.muted, fontSize: 12 }}>{meta}</Text>
+        <Text numberOfLines={2} style={{ color: t.muted, fontSize: 12 }}>{meta}</Text>
         {bar}
       </View>
       <View style={{ alignItems: 'flex-end' }}>

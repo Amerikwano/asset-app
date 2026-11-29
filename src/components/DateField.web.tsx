@@ -21,7 +21,7 @@ export function DateField({ value, onChange, testID, optional, placeholder = '�
       WebkitAppearance: 'none', appearance: 'none', display: 'block',
       position: 'absolute', inset: 0, width: '100%', height: '100%', minWidth: 0, maxWidth: '100%', boxSizing: 'border-box',
       margin: 0, border: 'none', background: 'transparent', color: value || focus ? t.fg : 'transparent',
-      padding: optional && value ? '0 40px 0 10px' : '0 10px', fontSize: 16, fontFamily: 'inherit', textAlign: 'left', colorScheme: t.dark ? 'dark' : 'light',
+      padding: optional && value ? '0 34px 0 10px' : '0 10px', fontSize: 15, fontFamily: 'inherit', textAlign: 'left', colorScheme: t.dark ? 'dark' : 'light',
     },
   });
   const hint = !value && !focus
@@ -32,7 +32,7 @@ export function DateField({ value, onChange, testID, optional, placeholder = '�
   const clear = optional && value
     ? createElement('button', {
         type: 'button', 'aria-label': '날짜 지우기', onClick: () => onChange(''),
-        style: { position: 'absolute', right: 0, top: 0, bottom: 0, width: 40, border: 'none', background: 'transparent', color: t.muted, fontSize: 16, cursor: 'pointer', zIndex: 1 },
+        style: { position: 'absolute', right: 0, top: 0, bottom: 0, width: 34, border: 'none', background: 'transparent', color: t.muted, fontSize: 16, cursor: 'pointer', zIndex: 1 },
       }, '✕')
     : null;
   return createElement('div', {

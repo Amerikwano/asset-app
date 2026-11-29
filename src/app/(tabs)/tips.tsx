@@ -3,7 +3,8 @@
  * 내용은 public/tips.json 하나로 관리하고, 매주 월·목요일 자동 작업이 이 파일을 새로 써서 배포한다.
  * 앱은 배포된 최신 파일을 받아 오고, 못 받으면 앱에 들어 있는 파일을 보여 준다.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Linking, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import bundled from '../../../public/tips.json';
@@ -20,26 +21,69 @@ const REMOTE = `${ROOT}/tips.json`;
 
 type Market = {
   updated: string;
-  indices: { name: string; value: string; change: string; ratio: string; dir: number; open: boolean }[];
+  indices: { name: string; value: string; change: string; ratio: string; dir: number; open: boolean; at?: string }[];
   news: { title: string; summary: string; press: string; time: string; url: string }[];
 };
+
+/** 휴대폰: 네이버 증권에서 지수를 바로 받는다 (웹 브라우저는 막혀 있어서 market.json 사용) */
+const DIR: Record<string, number> = { '1': 1, '2': 1, '3': 0, '4': -1, '5': -1 };
+async function fetchLiveIndices(): Promise<Market['indices'] | null> {
+  try {
+    const list = await Promise.all([['KOSPI', '코스피'], ['KOSDAQ', '코스닥'], ['KPI200', '코스피 200']].map(async ([code, name]) => {
+      const d = await (await fetch(`https://m.stock.naver.com/api/index/${code}/basic`)).json();
+      return { name, value: d.closePrice, change: String(d.compareToPreviousClosePrice).replace(/^-/, ''), ratio: String(d.fluctuationsRatio).replace(/^-/, ''),
+        dir: DIR[d.compareToPreviousPrice?.code] ?? 0, open: d.marketStatus === 'OPEN', at: d.localTradedAt };
+    }));
+    return list;
+  } catch {
+    return null;
+  }
+}
 
 /** 오늘의 시장: 지수와 주요 뉴스 (매일 자동 갱신되는 market.json) */
 function MarketCard() {
   const t = useTheme();
   const [m, setM] = useState<Market>(bundledMarket as Market);
   const [all, setAll] = useState(false);
-  useEffect(() => {
-    fetch(`${ROOT}/market.json?t=${Date.now()}`).then((r) => (r.ok ? r.json() : null))
-      .then((d: Market | null) => { if (d?.updated && d.updated >= (bundledMarket as Market).updated) setM(d); }).catch(() => {});
-  }, []);
+  const [liveAt, setLiveAt] = useState('');
+  const openRef = useRef(false);
+
+  // 탭에 들어올 때마다 새로 받고, 장 중이면 30초마다 다시 받는다 (탭을 떠나면 멈춤)
+  useFocusEffect(useCallback(() => {
+    let alive = true;
+    const load = async () => {
+      const file = await fetch(`${ROOT}/market.json?t=${Date.now()}`).then((r) => (r.ok ? r.json() : null)).catch(() => null) as Market | null;
+      if (!alive) return;
+      const base = file?.updated && file.updated >= (bundledMarket as Market).updated ? file : null;
+      const live = Platform.OS === 'web' ? null : await fetchLiveIndices();
+      if (!alive) return;
+      setM((prev) => {
+        const cur = base ?? prev;
+        return live ? { ...cur, indices: live } : cur;
+      });
+      if (live) setLiveAt(new Date().toTimeString().slice(0, 5));
+      openRef.current = (live ?? base?.indices ?? []).some((x) => x.open);
+    };
+    load();
+    const id = setInterval(() => { if (openRef.current) load(); }, 30_000);
+    return () => { alive = false; clearInterval(id); };
+  }, []));
+
+  const open = m.indices.some((x) => x.open);
+  const closeDay = m.indices[0]?.at ? `${+m.indices[0].at.slice(5, 7)}.${+m.indices[0].at.slice(8, 10)}` : '';
+  const stamp = open
+    ? (liveAt ? `실시간 · ${liveAt}` : `${m.updated.slice(11)} 기준 · 30분마다 갱신`)
+    : `장 마감${closeDay ? ` · ${closeDay} 종가` : ''}`;
   const color = (dir: number) => (dir > 0 ? t.up : dir < 0 ? t.down : t.muted);
   const sign = (dir: number) => (dir > 0 ? '▲' : dir < 0 ? '▼' : '');
   return (
     <Card style={{ gap: 12 }} testID="market">
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
         <Text style={{ color: t.fg, fontSize: 16, fontWeight: '700' }}>오늘의 시장</Text>
-        <Text style={{ color: t.muted, fontSize: 11 }}>{m.updated} 기준{m.indices.length && !m.indices.some((x) => x.open) ? ' · 장 마감' : ''}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+          {open && <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: t.up }} />}
+          <Text testID="market-stamp" style={{ color: open ? t.up : t.muted, fontSize: 11, fontWeight: open ? '700' : '400' }}>{stamp}</Text>
+        </View>
       </View>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         {m.indices.map((x) => (

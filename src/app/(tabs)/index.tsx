@@ -5,6 +5,7 @@ import { AssetForm, LoanForm } from '../../components/Forms';
 import { AssetGroups, LoanList, MonthlyCard } from '../../components/Lists';
 import { Summary } from '../../components/Summary';
 import { Card } from '../../components/ui';
+import { useNavScroll, useNavSpace } from '../../components/TabChrome';
 import type { Asset, Loan } from '../../logic/schedule';
 import { useStore } from '../../store';
 import { useTheme } from '../../theme';
@@ -30,6 +31,8 @@ export default function AssetsScreen() {
   const t = useTheme();
   const inset = useSafeAreaInsets();
   const { ready, assets, loans, fillSample } = useStore();
+  const onScroll = useNavScroll();
+  const navSpace = useNavSpace();
   const [assetForm, setAssetForm] = useState<{ open: boolean; editing: Asset | null }>({ open: false, editing: null });
   const [loanForm, setLoanForm] = useState<{ open: boolean; editing: Loan | null }>({ open: false, editing: null });
 
@@ -37,7 +40,7 @@ export default function AssetsScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <ScrollView contentContainerStyle={{ paddingTop: inset.top + 12, paddingBottom: 96, paddingHorizontal: 16, gap: 18, maxWidth: 480, width: '100%', alignSelf: 'center' }}>
+      <ScrollView onScroll={onScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingTop: inset.top + 12, paddingBottom: navSpace + 64, paddingHorizontal: 16, gap: 18, maxWidth: 480, width: '100%', alignSelf: 'center' }}>
         <Text style={{ color: t.fg, fontSize: 22, fontWeight: '700', marginHorizontal: 4 }}>자산</Text>
         <Summary />
 
@@ -71,7 +74,7 @@ export default function AssetsScreen() {
       {/* 어디까지 스크롤해도 바로 누를 수 있는 자산 추가 버튼 */}
       {assets.length > 0 && (
         <Pressable testID="fab-add" onPress={() => setAssetForm({ open: true, editing: null })} accessibilityRole="button" accessibilityLabel="자산 추가"
-          style={({ pressed }) => ({ position: 'absolute', right: 16, bottom: 16, width: 56, height: 56, borderRadius: 28, backgroundColor: t.accent,
+          style={({ pressed }) => ({ position: 'absolute', right: 16, bottom: navSpace, width: 56, height: 56, borderRadius: 28, backgroundColor: t.accent,
             alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.8 : 1,
             shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 5 })}>
           <Text style={{ color: t.accentFg, fontSize: 30, lineHeight: 32, fontWeight: '500' }}>+</Text>

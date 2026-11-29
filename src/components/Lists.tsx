@@ -4,6 +4,7 @@ import { CATS, SUB_NAME } from '../data/categories';
 import { man, won, ym } from '../logic/format';
 import { balanceOf, isCover, loanInfo, parseDate, recInfo, type Asset, type Loan } from '../logic/schedule';
 import { useStore } from '../store';
+import { holdingsCost } from '../logic/stocks';
 import { useTheme } from '../theme';
 import { Card, Chevron, Logo } from './ui';
 
@@ -87,6 +88,13 @@ export function AssetGroups({ onEdit }: { onEdit: (a: Asset) => void }) {
 function AssetRow({ a, last, onPress }: { a: Asset; last: boolean; onPress: () => void }) {
   const t = useTheme();
   const { now } = useStore();
+  if (a.holdings?.length) {
+    const cost = holdingsCost(a.holdings) + (a.cash ?? 0);
+    const p = cost ? ((a.amt - cost) / cost) * 100 : 0;
+    const first = a.holdings[0].name;
+    return <ItemRow testID={`asset-${a.id}`} inst={a.inst} name={a.name} meta={`${SUB_NAME[a.sub]} · ${first}${a.holdings.length > 1 ? ` 외 ${a.holdings.length - 1}개` : ''}`}
+      value={won(a.amt)} sub={`${p >= 0 ? '+' : ''}${p.toFixed(1)}%`} onPress={onPress} last={last} />;
+  }
   if (a.kind !== 'rec') return <ItemRow testID={`asset-${a.id}`} inst={a.inst} name={a.name} meta={SUB_NAME[a.sub]} value={won(a.amt)} onPress={onPress} last={last} />;
   const i = recInfo(a, now);
   if (isCover(a)) {

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { won } from '../logic/format';
-import { holdingsCost, holdingsValue, loadStockList, searchStocks, type Holding, type Prices, type StockRow } from '../logic/stocks';
+import { holdingValue, holdingsCost, holdingsValue, loadStockList, searchStocks, type Holding, type Prices, type StockRow } from '../logic/stocks';
 import { useTheme } from '../theme';
 import { Btn, Field, Input, MoneyInput, Row } from './ui';
 
@@ -62,6 +62,37 @@ function StockPicker({ onAdd, onCancel }: { onAdd: (h: Holding, price: number) =
   );
 }
 
+/** 목록에 없는 펀드·채권·예금(TDF, 원리금보장 상품 등): 이름, 넣은 원금, 지금 평가금액 */
+function ManualForm({ onAdd, onCancel }: { onAdd: (h: Holding) => void; onCancel: () => void }) {
+  const t = useTheme();
+  const [name, setName] = useState('');
+  const [kind, setKind] = useState('펀드');
+  const [cost, setCost] = useState<number | null>(null);
+  const [value, setValue] = useState<number | null>(null);
+  return (
+    <View style={{ borderWidth: 1, borderColor: t.line, borderRadius: 12, padding: 12, gap: 10 }}>
+      <View style={{ flexDirection: 'row', gap: 6 }}>
+        {['펀드', '채권', '예금·원리금보장', '기타'].map((k) => (
+          <Pressable key={k} testID={`manual-kind-${k}`} onPress={() => setKind(k)} style={{ paddingVertical: 7, paddingHorizontal: 10, borderRadius: 99, backgroundColor: k === kind ? t.accent : t.bg }}>
+            <Text style={{ color: k === kind ? t.accentFg : t.fg, fontSize: 12 }}>{k}</Text>
+          </Pressable>
+        ))}
+      </View>
+      <Field label="상품 이름"><Input testID="manual-name" value={name} onChangeText={setName} placeholder="예: 미래에셋 TDF2045" /></Field>
+      <Row>
+        <Field label="넣은 원금(원)"><MoneyInput testID="manual-cost" value={cost} onChange={setCost} placeholder="0" /></Field>
+        <Field label="지금 평가금액(원)"><MoneyInput testID="manual-value" value={value} onChange={setValue} placeholder="비우면 원금" /></Field>
+      </Row>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <Btn title="닫기" onPress={onCancel} />
+        <Btn testID="manual-add" title="담기" kind="primary"
+          onPress={() => name.trim() && cost && onAdd({ code: `manual-${Date.now().toString(36)}`, name: name.trim(), market: kind, qty: 1, buy: cost, manual: true, value: value ?? cost })} />
+      </View>
+      {(!name.trim() || !cost) && <Text style={{ color: t.muted, fontSize: 12 }}>상품 이름과 넣은 원금을 넣어 주세요.</Text>}
+    </View>
+  );
+}
+
 /** 보유 종목 목록 + 종목 추가 + 예수금 */
 export function HoldingsEditor({ holdings, onChange, cash, onCash, prices, onPrice }: {
   holdings: Holding[]; onChange: (h: Holding[]) => void; cash: number | null; onCash: (n: number | null) => void; prices: Prices;
@@ -69,6 +100,7 @@ export function HoldingsEditor({ holdings, onChange, cash, onCash, prices, onPri
 }) {
   const t = useTheme();
   const [adding, setAdding] = useState(holdings.length === 0);
+  const [manual, setManual] = useState(false);
   const value = holdingsValue(holdings, prices);
   const cost = holdingsCost(holdings);
   const gain = value - cost;
@@ -76,13 +108,13 @@ export function HoldingsEditor({ holdings, onChange, cash, onCash, prices, onPri
   return (
     <View style={{ gap: 10 }}>
       {holdings.map((h, i) => {
-        const v = h.qty * (prices[h.code] ?? h.buy);
+        const v = holdingValue(h, prices);
         const p = pct(v, h.qty * h.buy);
         return (
           <View key={h.code + i} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: t.bg, borderRadius: 10, padding: 10 }}>
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text numberOfLines={1} style={{ color: t.fg, fontSize: 14, fontWeight: '600' }}>{h.name}</Text>
-              <Text style={{ color: t.muted, fontSize: 12 }}>{h.qty.toLocaleString('ko-KR')}주 · 매수 {won(h.buy)}</Text>
+              <Text style={{ color: t.muted, fontSize: 12 }}>{h.manual ? `${h.market} · 원금 ${won(h.buy)}` : `${h.qty.toLocaleString('ko-KR')}주 · 매수 ${won(h.buy)}`}</Text>
             </View>
             <View style={{ alignItems: 'flex-end' }}>
               <Text style={{ color: t.fg, fontSize: 13, fontWeight: '600', fontVariant: ['tabular-nums'] }}>{won(v)}</Text>
@@ -108,11 +140,17 @@ export function HoldingsEditor({ holdings, onChange, cash, onCash, prices, onPri
             setAdding(false);
           }} />
       ) : (
-        <Pressable testID="holding-add" onPress={() => setAdding(true)} style={{ borderWidth: 1, borderColor: t.line, borderStyle: 'dashed', borderRadius: 10, paddingVertical: 12, alignItems: 'center' }}>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+        <Pressable testID="holding-add" onPress={() => setAdding(true)} style={{ flex: 1, borderWidth: 1, borderColor: t.line, borderStyle: 'dashed', borderRadius: 10, paddingVertical: 12, alignItems: 'center' }}>
           <Text style={{ color: t.fg, fontSize: 14, fontWeight: '600' }}>+ 종목 추가</Text>
         </Pressable>
+        <Pressable testID="holding-manual" onPress={() => setManual(true)} style={{ flex: 1, borderWidth: 1, borderColor: t.line, borderStyle: 'dashed', borderRadius: 10, paddingVertical: 12, alignItems: 'center' }}>
+          <Text style={{ color: t.fg, fontSize: 14, fontWeight: '600' }}>+ 펀드·채권 직접</Text>
+        </Pressable>
+        </View>
       )}
-      <Field label="예수금(계좌에 남은 현금, 선택)">
+      {manual && <ManualForm onCancel={() => setManual(false)} onAdd={(h) => { onChange([...holdings, h]); setManual(false); }} />}
+      <Field label="예수금·현금성 자산(MMF·RP 등, 선택)">
         <MoneyInput testID="stock-cash" value={cash} onChange={onCash} placeholder="0" />
       </Field>
       {holdings.length > 0 && (

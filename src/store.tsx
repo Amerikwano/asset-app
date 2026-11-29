@@ -85,7 +85,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => { if (ready) save('goal', goal); }, [goal, ready]);
 
   // 앱을 열 때(그리고 다시 켤 때) 보유 종목 현재가를 받아 주식 자산 금액을 다시 계산
-  const codes = [...new Set(assets.flatMap((a) => a.holdings?.map((h) => h.code) ?? []))].sort().join(',');
+  const codes = [...new Set(assets.flatMap((a) => a.holdings?.filter((h) => !h.manual).map((h) => h.code) ?? []))].sort().join(',');
   useEffect(() => {
     if (!ready || !codes) return;
     let alive = true;

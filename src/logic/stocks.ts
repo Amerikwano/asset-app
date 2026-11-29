@@ -5,7 +5,10 @@
  */
 import { Platform } from 'react-native';
 
-export type Holding = { code: string; name: string; market: string; qty: number; buy: number };
+/**
+ * 보유 종목. manual이면 목록에 없는 펀드·채권·예금 등을 직접 넣은 것: qty 1, buy = 넣은 원금, value = 지금 평가금액
+ */
+export type Holding = { code: string; name: string; market: string; qty: number; buy: number; manual?: boolean; value?: number };
 /** [종목코드, 이름, 시장, 마지막 종가] */
 export type StockRow = [string, string, string, number];
 export type StockList = { updated: string; items: StockRow[] };
@@ -49,7 +52,7 @@ export async function fetchPrices(codes: string[]): Promise<{ prices: Prices; at
   return { prices, at: list.updated };
 }
 
-export const holdingValue = (h: Holding, prices: Prices) => h.qty * (prices[h.code] ?? h.buy);
+export const holdingValue = (h: Holding, prices: Prices) => (h.manual ? h.value ?? h.buy * h.qty : h.qty * (prices[h.code] ?? h.buy));
 export const holdingsValue = (hs: Holding[], prices: Prices) => hs.reduce((t, h) => t + holdingValue(h, prices), 0);
 export const holdingsCost = (hs: Holding[]) => hs.reduce((t, h) => t + h.qty * h.buy, 0);
 

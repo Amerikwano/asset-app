@@ -81,7 +81,7 @@ export function AssetForm({ editing, visible, onClose, initialSub, initialName, 
       name: a.name, inst: a.inst, sub: a.sub, kind: a.kind,
       amt: a.kind === 'fixed' ? a.amt : null, init: a.kind === 'rec' && a.amt ? a.amt : null,
       monthly: a.monthly ?? null, day: a.day ?? 25, start: a.start ?? '', end: a.end ?? '', skips: a.skips ?? [], refund: a.refund ?? 100,
-      holdings: a.holdings ?? [], cash: a.cash ?? null, stockMode: a.holdings?.length || (a.sub === 'isa' || a.sub === 'general') && !a.amt ? 'hold' : 'fixed',
+      holdings: a.holdings ?? [], cash: a.cash ?? null, stockMode: a.holdings?.length ? 'hold' : 'fixed',
     } : { ...emptyAsset, name: initialName ?? '', sub: initialSub ?? 'deposit', ...(initialSub === 'ins_cover' ? { kind: 'rec' as const, start: toISO(now) } : {}) });
     setPanel(null); setHistOpen(false); setConfirmDel(false); setError('');
   }, [visible, editing]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -90,7 +90,8 @@ export function AssetForm({ editing, visible, onClose, initialSub, initialName, 
   const toggle = (p: typeof panel) => setPanel((x) => (x === p ? null : p));
   const ins = f.sub === 'ins_save' || f.sub === 'ins_cover';
   const cover = f.sub === 'ins_cover';
-  const stock = f.sub === 'isa' || f.sub === 'general';
+  // 주식·연금 계좌는 안에 산 종목(주식·ETF·펀드·채권)과 현금성 자산으로 입력할 수 있다
+  const stock = f.sub === 'isa' || f.sub === 'general' || f.sub === 'irp' || f.sub === 'dc';
   const byHoldings = stock && f.stockMode === 'hold';
 
   const pickSub = (k: SubKey | 'loan') => {
@@ -100,7 +101,7 @@ export function AssetForm({ editing, visible, onClose, initialSub, initialName, 
     const i = instOf(f.inst);
     const inst = i && !ALLOW[sub].includes(i.t) ? '' : f.inst;
     // 보장형은 매달 내는 보험료만 있어서 항상 '매달' 방식
-    set({ sub, inst, ...(sub === 'ins_cover' ? { kind: 'rec' as const, start: f.start || toISO(now) } : {}) });
+    set({ sub, inst, ...(!editing && ['isa', 'general', 'irp', 'dc'].includes(sub) ? { stockMode: 'hold' as const, kind: 'fixed' as const } : {}), ...(sub === 'ins_cover' ? { kind: 'rec' as const, start: f.start || toISO(now) } : {}) });
     setPanel(inst ? null : 'inst'); // 기관이 비었으면 바로 다시 고르게
   };
 
@@ -167,7 +168,7 @@ export function AssetForm({ editing, visible, onClose, initialSub, initialName, 
 
       {stock && (
         <Seg fill testID="stock-mode" value={f.stockMode} onChange={(stockMode) => set({ stockMode, kind: 'fixed' })}
-          options={[{ key: 'hold', label: '종목으로 입력' }, { key: 'fixed', label: '평가금액 직접 입력' }]} />
+          options={[{ key: 'hold', label: '종목으로 입력' }, { key: 'fixed', label: '금액으로 입력' }]} />
       )}
       {byHoldings && (
         <HoldingsEditor holdings={f.holdings} onChange={(holdings) => set({ holdings })} cash={f.cash} onCash={(cash) => set({ cash })} prices={prices} onPrice={addPrices} />

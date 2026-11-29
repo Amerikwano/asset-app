@@ -15,7 +15,7 @@ const tags = [
   '<meta name="theme-color" content="#0f1b3d"/>',
   '<meta name="google" content="notranslate"/>',
   // 아이폰 사파리: 페이지 전체가 당겨지거나 키보드 때문에 밀려 올라가지 않게 고정 (스크롤은 앱 안쪽 화면만)
-  '<style>html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}body{position:fixed;inset:0;width:100%}#root{height:100%;display:flex}</style>',
+  '<style>html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}body{position:fixed;inset:0;width:100%}#root{height:100%;display:flex}input[type=date]::-webkit-date-and-time-value{text-align:left}input[type=date]::-webkit-calendar-picker-indicator{opacity:.6}</style>',
 ].join('');
 const file = new URL('index.html', dist);
 let html = readFileSync(file, 'utf8').replace(/<link rel="icon"[^>]*>/, '');

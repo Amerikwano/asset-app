@@ -1,27 +1,27 @@
-// 앱 아이콘 원본(SVG 생성). A안 "자산 구성 도넛"을 쓴다. 다시 만들 때: Playwright로 svg(..)를 PNG로 렌더링
-// 시안 SVG (1024 기준). bg=true면 배경 포함, fgOnly=true면 안드로이드 전경(투명 배경, 안전영역 안)
-const ring = (cx, cy, r, w, segs, gap) => {
-  const C = 2 * Math.PI * r; let off = 0;
-  return segs.map(([p, c]) => { const len = C * p; const s = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="butt" stroke-dasharray="${len - gap} ${C}" stroke-dashoffset="${-off}" transform="rotate(-90 ${cx} ${cy})"/>`; off += len; return s; }).join('');
-};
-const A = (scale = 1, mono) => { // 도넛: 자산 구성 그래프
-  const r = 250 * scale, w = 150 * scale;
-  const segs = mono ? [[0.62, '#000'], [0.24, '#000'], [0.14, '#000']] : [[0.62, '#3b82f6'], [0.24, '#f43f5e'], [0.14, '#22c55e']];
-  return ring(512, 512, r, w, segs, 34 * scale);
-};
-const B = (scale = 1, mono) => { // 막대 성장 + 원화
-  const c = mono ? ['#000', '#000', '#000'] : ['#93c5fd', '#60a5fa', '#ffffff'];
-  const x = [300, 452, 604].map(v => 512 + (v - 512) * scale), wd = 120 * scale, base = 512 + 250 * scale;
-  const h = [180, 300, 440].map(v => v * scale);
-  return x.map((xx, i) => `<rect x="${xx - wd / 2 + 60 * scale}" y="${base - h[i]}" width="${wd}" height="${h[i]}" rx="${28 * scale}" fill="${c[i]}"/>`).join('');
-};
-const Cc = (scale = 1, mono) => { // 지갑
-  const s = v => 512 + (v - 512) * scale;
-  const body = mono ? '#000' : '#ffffff', flap = mono ? '#000' : '#fde68a';
-  return `<rect x="${s(232)}" y="${s(330)}" width="${560 * scale}" height="${400 * scale}" rx="${70 * scale}" fill="${body}"/>
-  <rect x="${s(560)}" y="${s(452)}" width="${232 * scale}" height="${156 * scale}" rx="${50 * scale}" fill="${flap}"/>
-  <circle cx="${s(640)}" cy="${s(530)}" r="${30 * scale}" fill="${mono ? '#fff' : '#1e3a8a'}"/>`;
-};
-const BG = { A: '#0f1b3d', B: '#1d4ed8', C: '#1e3a8a' };
-const svg = (k, inner, bg) => `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">${bg ? `<rect width="1024" height="1024" fill="${bg}"/>` : ''}${inner}</svg>`;
-module.exports = { A, B, C: Cc, BG, svg };
+// 앱 아이콘 원본: 오르락내리락하다 위로 솟구치는 차트 화살표. Playwright로 svg(art(..))를 PNG로 렌더링
+// 앱 아이콘 B: 오르락내리락하다 위로 솟구치는 차트 화살표 (1024 기준)
+const BG = '#0f1b3d';
+const pts = [[200, 700], [330, 575], [430, 655], [545, 500], [645, 590], [812, 262]];
+function art(scale = 1, mono = false) {
+  const s = ([x, y]) => [512 + (x - 512) * scale, 512 + (y - 512) * scale];
+  const P = pts.map(s);
+  const [ex, ey] = P[P.length - 1], [px, py] = P[P.length - 2];
+  const ang = Math.atan2(ey - py, ex - px), L = 150 * scale, W = 125 * scale;
+  // 화살촉: 끝점에서 뒤로 L, 좌우로 W/2
+  const bx = ex - Math.cos(ang) * L, by = ey - Math.sin(ang) * L;
+  const nx = -Math.sin(ang) * W / 2, ny = Math.cos(ang) * W / 2;
+  const tip = [ex + Math.cos(ang) * 30 * scale, ey + Math.sin(ang) * 30 * scale];
+  const head = `M${tip[0]},${tip[1]} L${bx + nx},${by + ny} L${bx - nx},${by - ny} Z`;
+  // 선은 화살촉 밑동까지만
+  const line = [...P.slice(0, -1), [bx + Math.cos(ang) * 20 * scale, by + Math.sin(ang) * 20 * scale]].map((p, i) => `${i ? 'L' : 'M'}${p[0]},${p[1]}`).join(' ');
+  const base = 512 + (800 - 512) * scale;
+  const area = `${P.slice(0, -1).map((p, i) => `${i ? 'L' : 'M'}${p[0]},${p[1]}`).join(' ')} L${bx},${by} L${bx},${base} L${P[0][0]},${base} Z`;
+  const c = mono ? '#000' : 'url(#g)';
+  return `${mono ? '' : `<defs><linearGradient id="g" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#34d399"/></linearGradient>
+  <linearGradient id="a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34d399" stop-opacity=".28"/><stop offset="1" stop-color="#3b82f6" stop-opacity="0"/></linearGradient></defs>
+  <path d="${area}" fill="url(#a)"/>`}
+  <path d="${line}" fill="none" stroke="${c}" stroke-width="${64 * scale}" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${head}" fill="${mono ? '#000' : '#34d399'}" stroke="${mono ? '#000' : '#34d399'}" stroke-width="${18 * scale}" stroke-linejoin="round"/>`;
+}
+const svg = (inner, bg) => `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">${bg ? `<rect width="1024" height="1024" fill="${bg}"/>` : ''}${inner}</svg>`;
+module.exports = { art, svg, BG };

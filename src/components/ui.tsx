@@ -1,5 +1,5 @@
-import { Children, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
+import { Children, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions, type StyleProp, type TextInputInstance, type TextInputProps, type ViewStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { instOf } from '../data/institutions';
 import { useTheme } from '../theme';
@@ -65,28 +65,64 @@ export function Input(props: TextInputProps) {
 }
 
 /** 금액 입력: 숫자만 받고 1,000 단위 쉼표 표시 */
+const QUICK: [string, number][] = [['+1만', 1e4], ['+10만', 1e5], ['+100만', 1e6], ['+1000만', 1e7]];
+
+/** 금액 입력: 숫자만 받고 1,000 단위 쉼표 표시. 칸을 누르면 아래에 +1만·+10만·+100만·+1000만·초기화 버튼 */
 export function MoneyInput({ value, onChange, placeholder, testID }: { value: number | null; onChange: (n: number | null) => void; placeholder?: string; testID?: string }) {
+  const t = useTheme();
+  const [quick, setQuick] = useState(false);
+  const inputStyle = useInputStyle();
+  const inputRef = useRef<TextInputInstance>(null);
+  const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const shown = value == null ? '' : value.toLocaleString('ko-KR');
   const digits = (x: string) => x.replace(/[^0-9]/g, '');
+  // 버튼을 누르는 순간 입력칸에서 포커스가 빠지므로, 바로 숨기지 않고 잠깐 기다린다
+  const keep = () => { if (hideTimer.current) clearTimeout(hideTimer.current); setQuick(true); };
+  const hideSoon = () => { if (hideTimer.current) clearTimeout(hideTimer.current); hideTimer.current = setTimeout(() => setQuick(false), 250); };
+  useEffect(() => () => { if (hideTimer.current) clearTimeout(hideTimer.current); }, []);
   return (
-    <Input
-      testID={testID}
-      value={shown}
-      onChangeText={(s) => {
-        let d = digits(s);
-        // 쉼표만 지워졌으면(숫자는 그대로) 쉼표 앞 숫자를 지운 것으로 처리
-        // 딱 한 글자(쉼표)만 지워진 경우에만: 통째로 붙여 넣은 같은 숫자는 그대로 둔다
-        if (s.length === shown.length - 1 && d === digits(shown) && /,/.test(shown)) {
-          let i = 0;
-          while (i < s.length && s[i] === shown[i]) i++;
-          d = digits(shown.slice(0, i)).slice(0, -1) + digits(shown.slice(i + 1));
-        }
-        onChange(d ? Math.min(Number(d), 1e13) : null);
-      }}
-      keyboardType="number-pad"
-      inputMode="numeric"
-      placeholder={placeholder}
-    />
+    <View style={{ gap: 6 }}>
+      <TextInput
+        ref={inputRef}
+        placeholderTextColor={t.muted}
+        style={inputStyle}
+        testID={testID}
+        value={shown}
+        onFocus={keep}
+        onBlur={hideSoon}
+        onChangeText={(s) => {
+          let d = digits(s);
+          // 딱 한 글자(쉼표)만 지워진 경우에만 쉼표 앞 숫자를 지운 것으로: 통째로 붙여 넣은 같은 숫자는 그대로 둔다
+          if (s.length === shown.length - 1 && d === digits(shown) && /,/.test(shown)) {
+            let i = 0;
+            while (i < s.length && s[i] === shown[i]) i++;
+            d = digits(shown.slice(0, i)).slice(0, -1) + digits(shown.slice(i + 1));
+          }
+          onChange(d ? Math.min(Number(d), 1e13) : null);
+        }}
+        keyboardType="number-pad"
+        inputMode="numeric"
+        placeholder={placeholder}
+      />
+      {quick && (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+          {QUICK.map(([label, n]) => (
+            <Pressable key={label} testID={testID ? `${testID}-add-${n}` : undefined} accessibilityRole="button" accessibilityLabel={`${label}원 더하기`}
+              onPressIn={keep} onPress={() => { keep(); onChange(Math.min((value ?? 0) + n, 1e13)); inputRef.current?.focus(); }}
+              style={({ pressed }) => ({ flexGrow: 1, minWidth: 58, minHeight: 36, paddingHorizontal: 6, borderRadius: 8, borderWidth: 1, borderColor: t.line,
+                backgroundColor: pressed ? t.bg : t.card, alignItems: 'center', justifyContent: 'center' })}>
+              <Text style={{ color: t.fg, fontSize: 13, fontWeight: '700' }}>{label}</Text>
+            </Pressable>
+          ))}
+          <Pressable testID={testID ? `${testID}-reset` : undefined} accessibilityRole="button" accessibilityLabel="0원으로 초기화"
+            onPressIn={keep} onPress={() => { keep(); onChange(0); inputRef.current?.focus(); }}
+            style={({ pressed }) => ({ flexGrow: 1, minWidth: 58, minHeight: 36, paddingHorizontal: 6, borderRadius: 8, borderWidth: 1, borderColor: t.line,
+              backgroundColor: pressed ? t.bg : t.card, alignItems: 'center', justifyContent: 'center' })}>
+            <Text style={{ color: t.muted, fontSize: 13 }}>초기화</Text>
+          </Pressable>
+        </View>
+      )}
+    </View>
   );
 }
 

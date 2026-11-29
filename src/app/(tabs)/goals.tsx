@@ -59,7 +59,7 @@ export default function GoalsScreen() {
         <Card style={{ gap: 12 }}>
           <Row>
             <Field label="목표 이름"><Input testID="goal-name" value={g.name} onChangeText={(name) => set({ name })} placeholder="예: 내 집 마련" /></Field>
-            <Field label="목표 금액(원)"><MoneyInput testID="goal-amount" value={g.amount || null} onChange={(n) => set({ amount: n ?? 0 })} placeholder="300,000,000" /></Field>
+            <Field label="목표 금액(원)"><MoneyInput testID="goal-amount" value={goal ? g.amount : null} onChange={(n) => set({ amount: n ?? 0 })} placeholder="300,000,000" /></Field>
           </Row>
           <Row>
             <Field label="월 실수령액(원)">

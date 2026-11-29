@@ -1,6 +1,6 @@
 /**
  * 팁 탭: 자산관리·적금·연금·주식(ETF) 팁.
- * 내용은 public/tips.json 하나로 관리하고, 매주 월요일 자동 작업이 이 파일을 새로 써서 배포한다.
+ * 내용은 public/tips.json 하나로 관리하고, 매주 월·목요일 자동 작업이 이 파일을 새로 써서 배포한다.
  * 앱은 배포된 최신 파일을 받아 오고, 못 받으면 앱에 들어 있는 파일을 보여 준다.
  */
 import { useEffect, useMemo, useState } from 'react';
@@ -41,7 +41,7 @@ export default function TipsScreen() {
         contentContainerStyle={{ paddingTop: inset.top + 12, paddingBottom: navSpace + 16, paddingHorizontal: 16, gap: 14, maxWidth: 480, width: '100%', alignSelf: 'center' }}>
         <View style={{ marginHorizontal: 4 }}>
           <Text style={{ color: t.fg, fontSize: 22, fontWeight: '700' }}>팁</Text>
-          <Text testID="tips-updated" style={{ color: t.muted, fontSize: 13, marginTop: 4 }}>매주 월요일 업데이트 · 마지막 {data.updated.replace(/-/g, '.')}</Text>
+          <Text testID="tips-updated" style={{ color: t.muted, fontSize: 13, marginTop: 4 }}>매주 월·목 업데이트 · 마지막 {data.updated.replace(/-/g, '.')}</Text>
         </View>
 
         {/* 가로 스크롤 줄은 좌우 밀기(탭 이동)와 겹쳐서 줄바꿈으로 */}

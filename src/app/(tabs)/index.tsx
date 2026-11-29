@@ -6,10 +6,23 @@ import { GoalSummary } from '../../components/Goal';
 import { MonthTotals, monthKeyOf } from '../../components/Ledger';
 import { Summary, useTotals } from '../../components/Summary';
 import { useNavScroll, useNavSpace } from '../../components/TabChrome';
-import { Btn, Card } from '../../components/ui';
+import { Btn, Card, Seg } from '../../components/ui';
 import { won } from '../../logic/format';
 import { useStore } from '../../store';
-import { useTheme } from '../../theme';
+import { useTheme, useThemePref } from '../../theme';
+
+function ThemeCard() {
+  const t = useTheme();
+  const { pref, setPref } = useThemePref();
+  return (
+    <Card style={{ gap: 10 }} testID="theme-card">
+      <Text style={{ color: t.fg, fontSize: 16, fontWeight: '700' }}>화면 모드</Text>
+      <Seg fill testID="theme" value={pref} onChange={setPref}
+        options={[{ key: 'system', label: '폰 설정' }, { key: 'light', label: '라이트' }, { key: 'dark', label: '다크' }]} />
+      <Text style={{ color: t.muted, fontSize: 12 }}>{pref === 'system' ? '휴대폰의 다크 모드 설정을 따라가요.' : pref === 'light' ? '항상 밝은 화면으로 보여요.' : '항상 어두운 화면으로 보여요.'}</Text>
+    </Card>
+  );
+}
 
 function ResetCard({ onOpen }: { onOpen: () => void }) {
   const t = useTheme();
@@ -79,6 +92,7 @@ export default function Home() {
 
         {/* 목표 시뮬레이션 요약 */}
         <GoalSummary />
+        <ThemeCard />
         <ResetCard onOpen={() => scrollRef.current?.scrollToEnd({ animated: true })} />
       </ScrollView>
     </View>

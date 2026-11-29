@@ -1,3 +1,4 @@
+import { createContext, useContext } from 'react';
 import { useColorScheme } from 'react-native';
 import type { CatKey, SubKey } from './data/categories';
 
@@ -28,7 +29,16 @@ const dark: typeof light = {
 };
 
 export type Theme = typeof light;
-export const useTheme = (): Theme => (useColorScheme() === 'dark' ? dark : light);
+/** 화면 모드: 폰 설정 따르기 / 라이트 / 다크 */
+export type ThemePref = 'system' | 'light' | 'dark';
+export const ThemePrefContext = createContext<{ pref: ThemePref; setPref: (p: ThemePref) => void }>({ pref: 'system', setPref: () => {} });
+export const useThemePref = () => useContext(ThemePrefContext);
+
+export const useTheme = (): Theme => {
+  const system = useColorScheme();
+  const { pref } = useContext(ThemePrefContext);
+  return (pref === 'system' ? system : pref) === 'dark' ? dark : light;
+};
 
 /** 숫자는 고정폭으로 맞춰 보이게 */
 export const num = { fontVariant: ['tabular-nums' as const] };

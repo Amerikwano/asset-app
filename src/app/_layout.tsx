@@ -3,6 +3,13 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { SplashOverlay } from '../components/Splash';
 import { StoreProvider, useStore } from '../store';
+import { ThemeProvider } from '../ThemeProvider';
+import { useTheme } from '../theme';
+
+function Bar() {
+  const t = useTheme();
+  return <StatusBar style={t.dark ? 'light' : 'dark'} />;
+}
 
 function Loading() {
   const { ready } = useStore();
@@ -12,11 +19,13 @@ function Loading() {
 export default function RootLayout() {
   return (
     <SafeAreaProvider>
-      <StoreProvider>
-        <StatusBar style="auto" />
-        <Slot />
-        <Loading />
-      </StoreProvider>
+      <ThemeProvider>
+        <StoreProvider>
+          <Bar />
+          <Slot />
+          <Loading />
+        </StoreProvider>
+      </ThemeProvider>
     </SafeAreaProvider>
   );
 }

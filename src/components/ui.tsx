@@ -65,6 +65,9 @@ export function Input(props: TextInputProps) {
 }
 
 /** 금액 입력: 숫자만 받고 1,000 단위 쉼표 표시 */
+/** 지금 버튼 줄을 보여 주는 금액 칸들: 다른 칸이 포커스를 받으면 바로 닫는다(늦게 닫히면 새 버튼 줄이 위로 튄다) */
+const openQuick = new Set<() => void>();
+
 export const QUICK: [string, number][] = [['+1만', 1e4], ['+10만', 1e5], ['+100만', 1e6], ['+1000만', 1e7]];
 /** 주식 주수처럼 작은 수 */
 export const QUICK_COUNT: [string, number][] = [['+1', 1], ['+10', 10], ['+100', 100], ['+1000', 1000]];
@@ -82,9 +85,18 @@ export function MoneyInput({ value, onChange, placeholder, testID, steps = QUICK
   const shown = value == null ? '' : value.toLocaleString('ko-KR');
   const digits = (x: string) => x.replace(/[^0-9]/g, '');
   // 버튼을 누르는 순간 입력칸에서 포커스가 빠지므로, 바로 숨기지 않고 잠깐 기다린다
-  const keep = () => { if (hideTimer.current) clearTimeout(hideTimer.current); setQuick(true); };
-  const hideSoon = () => { if (hideTimer.current) clearTimeout(hideTimer.current); hideTimer.current = setTimeout(() => setQuick(false), 250); };
-  useEffect(() => () => { if (hideTimer.current) clearTimeout(hideTimer.current); }, []);
+  const closeRef = useRef<(() => void) | null>(null);
+  // 이 칸의 '닫기' 함수 (항상 같은 함수여야 목록에서 찾아 지울 수 있다)
+  if (!closeRef.current) closeRef.current = () => { if (hideTimer.current) clearTimeout(hideTimer.current); setQuick(false); openQuick.delete(closeRef.current!); };
+  const closeNow = closeRef.current;
+  const keep = () => {
+    if (hideTimer.current) clearTimeout(hideTimer.current);
+    openQuick.forEach((close) => { if (close !== closeNow) close(); }); // 다른 칸의 버튼 줄은 즉시 닫기
+    openQuick.add(closeNow);
+    setQuick(true);
+  };
+  const hideSoon = () => { if (hideTimer.current) clearTimeout(hideTimer.current); hideTimer.current = setTimeout(closeNow, 250); };
+  useEffect(() => () => { if (hideTimer.current) clearTimeout(hideTimer.current); openQuick.delete(closeNow); }, [closeNow]);
   return (
     <View style={{ gap: 6 }}>
       <TextInput

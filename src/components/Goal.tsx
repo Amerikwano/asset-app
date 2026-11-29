@@ -51,7 +51,7 @@ export function GoalChart({ result, goal, height = 160 }: { result: SimResult; g
   return (
     <Svg width="100%" height={H} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
       <Line x1={P.l} x2={W - P.r} y1={y(goal)} y2={y(goal)} stroke={t.ok} strokeWidth={1.5} strokeDasharray="5 4" />
-      <SvgText x={W - P.r} y={y(goal) - 4} fill={t.ok} fontSize={10} textAnchor="end">목표 {short(goal)}</SvgText>
+      <SvgText x={W - P.r} y={y(goal) + 13} fill={t.ok} fontSize={10} textAnchor="end">목표 {short(goal)}</SvgText>
       <Path d={area} fill={t.chart.deposit} opacity={0.12} />
       <Path d={line} stroke={t.chart.deposit} strokeWidth={2.5} fill="none" />
       <Circle cx={x(pts.length - 1)} cy={y(last.net)} r={4} fill={t.chart.deposit} />

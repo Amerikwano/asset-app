@@ -10,6 +10,24 @@ import { DEFAULT_RATES, durationText, simulate, type Goal } from '../../logic/go
 import { useStore } from '../../store';
 import { useTheme } from '../../theme';
 
+/** 수익률 입력: 친 글자를 그대로 보여 줘서 '1.' 같은 중간 상태도 입력 가능 (0~30%) */
+function RateInput({ value, onChange, testID }: { value: number; onChange: (v: number) => void; testID?: string }) {
+  const [text, setText] = useState(String(value));
+  return (
+    <Input testID={testID} keyboardType="decimal-pad" inputMode="decimal" value={text}
+      onChangeText={(s) => {
+        let x = s.replace(/[^0-9.]/g, '');
+        const dot = x.indexOf('.');
+        if (dot >= 0) x = x.slice(0, dot + 1) + x.slice(dot + 1).replace(/\./g, '').slice(0, 2);
+        const v = parseFloat(x);
+        if (!isNaN(v) && v > 30) x = '30';
+        setText(x);
+        onChange(isNaN(v) ? 0 : Math.min(v, 30));
+      }}
+      onBlur={() => setText(String(value))} />
+  );
+}
+
 const EMPTY: Goal = { name: '', amount: 0, salary: null, spend: null, rates: DEFAULT_RATES };
 
 export default function GoalsScreen() {
@@ -59,6 +77,11 @@ export default function GoalsScreen() {
               </Text>
             </Pressable>
           ) : null}
+          {(g.salary == null) !== (g.spend == null) ? (
+            <Text testID="goal-hint" style={{ color: t.warn, fontSize: 12 }}>월급과 생활비를 둘 다 넣어야 계산에 반영돼요. 지금은 매달 자동 납입만 계산해요.</Text>
+          ) : g.salary != null && g.spend != null && g.spend >= g.salary ? (
+            <Text testID="goal-hint" style={{ color: t.warn, fontSize: 12 }}>생활비가 월급보다 많아서 매달 모을 돈이 없어요.</Text>
+          ) : null}
           <Text style={{ color: t.muted, fontSize: 12, lineHeight: 17 }}>
             월급과 생활비를 넣으면 (월급 − 생활비 − 대출 상환)을 매달 모은다고 계산해요. 비워 두면 지금 매달 납입하는 적금·연금만 모은다고 봐요.
           </Text>
@@ -69,8 +92,7 @@ export default function GoalsScreen() {
             <Row>
               {CATS.map((c) => (
                 <Field key={c.key} label={`${c.name} (연 %)`}>
-                  <Input testID={`rate-${c.key}`} keyboardType="decimal-pad" inputMode="decimal" value={String(g.rates[c.key])}
-                    onChangeText={(s) => { const v = parseFloat(s.replace(/[^0-9.]/g, '')); set({ rates: { ...g.rates, [c.key as CatKey]: isNaN(v) ? 0 : Math.min(v, 30) } }); }} />
+                  <RateInput testID={`rate-${c.key}`} value={g.rates[c.key] ?? 0} onChange={(v) => set({ rates: { ...g.rates, [c.key as CatKey]: v } })} />
                 </Field>
               ))}
             </Row>

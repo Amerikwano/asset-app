@@ -3,6 +3,8 @@ export const man = (n: number) => (n >= 1e4 && n % 1e4 === 0 ? (n / 1e4).toLocal
 export const short = (n: number): string =>
   n < 0
     ? '−' + short(-n)
+    : n >= 1e12
+    ? (n / 1e12).toFixed(2).replace(/\.?0+$/, '') + '조원'
     : n >= 1e8
     ? (n / 1e8).toFixed(2).replace(/\.?0+$/, '') + '억원'
     : n >= 1e4

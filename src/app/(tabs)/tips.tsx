@@ -88,8 +88,8 @@ function MarketCard() {
       <View style={{ flexDirection: 'row', gap: 8 }}>
         {m.indices.map((x) => (
           <View key={x.name} style={{ flex: 1, backgroundColor: t.bg, borderRadius: 12, padding: 10, gap: 2 }}>
-            <Text style={{ color: t.muted, fontSize: 12 }} numberOfLines={1}>{x.name}</Text>
-            <Text style={{ color: t.fg, fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'] }} numberOfLines={1}>{x.value}</Text>
+            <Text style={{ color: t.muted, fontSize: 12 }}>{x.name}</Text>
+            <Text style={{ color: t.fg, fontSize: 14, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{x.value}</Text>
             <Text style={{ color: color(x.dir), fontSize: 11, fontVariant: ['tabular-nums'] }}>{sign(x.dir)}{x.change}{'\n'}{x.dir < 0 ? '−' : x.dir > 0 ? '+' : ''}{x.ratio}%</Text>
           </View>
         ))}

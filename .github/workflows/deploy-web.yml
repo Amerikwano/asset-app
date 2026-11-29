@@ -36,6 +36,8 @@ jobs:
       - run: npx expo export --platform web --output-dir dist
         env:
           CI: 1
+      # 홈 화면 아이콘(아이폰·안드로이드)과 버전 붙인 파비콘
+      - run: node scripts/web-icons.mjs
       # 새로고침해도 앱이 열리도록
       - run: cp dist/index.html dist/404.html
       - uses: actions/upload-pages-artifact@v3

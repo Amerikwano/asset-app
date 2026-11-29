@@ -1,0 +1,21 @@
+// 웹 빌드(dist/index.html)에 홈 화면 아이콘·앱 정보를 넣는다.
+// 아이콘 주소 끝에 버전을 붙여 휴대폰·브라우저가 예전 아이콘을 계속 쓰지 않게 한다.
+// 실행: expo export 다음에 node scripts/web-icons.mjs
+import { createHash } from 'node:crypto';
+import { readFileSync, writeFileSync } from 'node:fs';
+
+const dist = new URL('../dist/', import.meta.url);
+const v = createHash('md5').update(readFileSync(new URL('../assets/icon.png', import.meta.url))).digest('hex').slice(0, 8);
+const tags = [
+  `<link rel="icon" href="/asset-app/favicon.ico?v=${v}"/>`,
+  `<link rel="apple-touch-icon" href="/asset-app/apple-touch-icon.png?v=${v}"/>`,
+  `<link rel="manifest" href="/asset-app/manifest.webmanifest?v=${v}"/>`,
+  '<meta name="apple-mobile-web-app-title" content="내 자산"/>',
+  '<meta name="apple-mobile-web-app-capable" content="yes"/>',
+  '<meta name="theme-color" content="#0f1b3d"/>',
+].join('');
+const file = new URL('index.html', dist);
+let html = readFileSync(file, 'utf8').replace(/<link rel="icon"[^>]*>/, '');
+html = html.replace('</head>', `${tags}</head>`);
+writeFileSync(file, html);
+console.log(`web icons added (v=${v})`);

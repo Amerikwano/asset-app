@@ -17,11 +17,16 @@ function art(scale = 1, mono = false) {
   const base = 512 + (800 - 512) * scale;
   const area = `${P.slice(0, -1).map((p, i) => `${i ? 'L' : 'M'}${p[0]},${p[1]}`).join(' ')} L${bx},${by} L${bx},${base} L${P[0][0]},${base} Z`;
   const c = mono ? '#000' : 'url(#g)';
-  return `${mono ? '' : `<defs><linearGradient id="g" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#34d399"/></linearGradient>
-  <linearGradient id="a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34d399" stop-opacity=".28"/><stop offset="1" stop-color="#3b82f6" stop-opacity="0"/></linearGradient></defs>
-  <path d="${area}" fill="url(#a)"/>`}
+  // 차트 눈금선: 가로선 4개 + 바닥 축 (단색 아이콘에는 넣지 않음)
+  const gx0 = 512 + (170 - 512) * scale, gx1 = 512 + (860 - 512) * scale;
+  const grid = mono ? '' : [300, 420, 540, 660].map((y) => { const yy = 512 + (y - 512) * scale; return `<line x1="${gx0}" x2="${gx1}" y1="${yy}" y2="${yy}" stroke="#ffffff" stroke-opacity=".10" stroke-width="${6 * scale}" stroke-dasharray="${18 * scale} ${16 * scale}"/>`; }).join('')
+    + `<line x1="${gx0}" x2="${gx1}" y1="${base}" y2="${base}" stroke="#ffffff" stroke-opacity=".28" stroke-width="${8 * scale}" stroke-linecap="round"/>`
+    + `<line x1="${gx0}" x2="${gx0}" y1="${512 + (240 - 512) * scale}" y2="${base}" stroke="#ffffff" stroke-opacity=".28" stroke-width="${8 * scale}" stroke-linecap="round"/>`;
+  return `${mono ? '' : `<defs><linearGradient id="g" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#f87171"/><stop offset="1" stop-color="#ef4444"/></linearGradient>
+  <linearGradient id="a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ef4444" stop-opacity=".28"/><stop offset="1" stop-color="#f87171" stop-opacity="0"/></linearGradient></defs>
+  ${grid}<path d="${area}" fill="url(#a)"/>`}
   <path d="${line}" fill="none" stroke="${c}" stroke-width="${64 * scale}" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="${head}" fill="${mono ? '#000' : '#34d399'}" stroke="${mono ? '#000' : '#34d399'}" stroke-width="${18 * scale}" stroke-linejoin="round"/>`;
+  <path d="${head}" fill="${mono ? '#000' : '#ef4444'}" stroke="${mono ? '#000' : '#ef4444'}" stroke-width="${18 * scale}" stroke-linejoin="round"/>`;
 }
 const svg = (inner, bg) => `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">${bg ? `<rect width="1024" height="1024" fill="${bg}"/>` : ''}${inner}</svg>`;
 module.exports = { art, svg, BG };

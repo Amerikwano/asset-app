@@ -28,15 +28,22 @@ const SIZE = 220, CX = SIZE / 2;
 function Ring({ segs, r, w, total, color, track }: { segs: Seg[]; r: number; w: number; total: number; color: (k: Seg['key']) => string; track: string }) {
   const C = 2 * Math.PI * r;
   const gap = segs.length > 1 ? 2.5 : 0;
+  // 아주 작은 조각(0.1% 등)도 보이도록 최소 길이를 주고, 나머지는 비율대로 줄인다
+  const MIN = 6 + gap;
+  const raw = segs.map((s) => (total > 0 ? (s.sum / total) * C : 0));
+  const small = raw.filter((l) => l > 0 && l < MIN);
+  const bigSum = raw.filter((l) => l >= MIN).reduce((a, b) => a + b, 0);
+  const scale = bigSum > 0 ? (C - small.length * MIN) / bigSum : 1;
+  const lens = raw.map((l) => (l > 0 && l < MIN ? MIN : l * scale));
   let off = 0;
   return (
     <>
       <Circle cx={CX} cy={CX} r={r} stroke={track} strokeWidth={w} fill="none" />
-      {total > 0 && segs.map((s) => {
-        const len = (s.sum / total) * C;
+      {total > 0 && segs.map((s, idx) => {
+        const len = lens[idx];
         const el = (
           <Circle key={s.key} cx={CX} cy={CX} r={r} fill="none" stroke={color(s.key)} strokeWidth={w}
-            strokeDasharray={`${Math.max(len - gap, 3)} ${C}`} strokeDashoffset={-off} />
+            strokeDasharray={`${Math.max(len - gap, 1)} ${C}`} strokeDashoffset={-off} />
         );
         off += len;
         return el;

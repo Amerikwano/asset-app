@@ -15,13 +15,13 @@ const chartDark: Record<CatKey | SubKey, string> = {
 const light = {
   dark: false,
   bg: '#f3f4f6', card: '#ffffff', fg: '#16181d', muted: '#6b7280', line: '#e7e8ec', track: '#e2e4e9',
-  accent: '#16181d', accentFg: '#ffffff', up: '#d9452b', down: '#2f6fd6', ok: '#1f9d55',
+  accent: '#16181d', accentFg: '#ffffff', up: '#d9452b', down: '#2f6fd6', ok: '#1f9d55', warn: '#b45309',
   scrim: 'rgba(0,0,0,0.45)', chart: chartLight,
 };
 const dark: typeof light = {
   dark: true,
   bg: '#0f1115', card: '#191c22', fg: '#eef0f4', muted: '#9aa1ad', line: '#2a2e36', track: '#2c3039',
-  accent: '#eef0f4', accentFg: '#16181d', up: '#ff6b55', down: '#5b9bff', ok: '#3cc47a',
+  accent: '#eef0f4', accentFg: '#16181d', up: '#ff6b55', down: '#5b9bff', ok: '#3cc47a', warn: '#fbbf24',
   scrim: 'rgba(0,0,0,0.6)', chart: chartDark,
 };
 

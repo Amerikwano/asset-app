@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SUB_NAME, type SubKey } from '../data/categories';
 import { ALLOW, instOf } from '../data/institutions';
 import { fmtD, won } from '../logic/format';
-import { loanInfo, recInfo, type Asset, type Loan } from '../logic/schedule';
+import { loanInfo, recInfo, toISO, type Asset, type Loan } from '../logic/schedule';
 import { newId, useStore } from '../store';
 import { useTheme } from '../theme';
 import { DateField } from './DateField';
@@ -143,9 +143,9 @@ export function AssetForm({ editing, visible, onClose }: { editing: Asset | null
         </Field>
       </Row>
       {panel === 'sub' && <CategoryPanel value={f.sub} onPick={pickSub} />}
-      {panel === 'inst' && <InstitutionPanel group={f.sub} value={f.inst} onPick={(inst) => { set({ inst }); setPanel(null); }} />}
+      {panel === 'inst' && <InstitutionPanel group={f.sub} value={f.inst} onPick={(inst) => { set({ inst, name: f.name || inst }); setPanel(null); }} />}
 
-      <Seg fill testID="kind" value={f.kind} onChange={(kind) => set({ kind })}
+      <Seg fill testID="kind" value={f.kind} onChange={(kind) => set({ kind, start: kind === 'rec' && !f.start ? toISO(now) : f.start })}
         options={[{ key: 'fixed', label: '잔액 직접 입력' }, { key: 'rec', label: '매달 납입' }]} />
 
       {f.kind === 'fixed' ? (
@@ -232,7 +232,7 @@ export function LoanForm({ editing, visible, onClose }: { editing: Loan | null; 
 
   useEffect(() => {
     if (!visible) return;
-    setF(editing ? { ...editing, monthly: editing.monthly || null } : emptyLoan);
+    setF(editing ? { ...editing, monthly: editing.monthly || null } : { ...emptyLoan, start: toISO(now) });
     setPanel(null); setConfirmDel(false); setError('');
   }, [visible, editing]);
 
@@ -279,7 +279,7 @@ export function LoanForm({ editing, visible, onClose }: { editing: Loan | null; 
           <MoneyInput testID="principal" value={f.principal} onChange={(principal) => set({ principal })} placeholder="0" />
         </Field>
       </Row>
-      {panel === 'inst' && <InstitutionPanel group="loan" value={f.inst} onPick={(inst) => { set({ inst }); setPanel(null); }} />}
+      {panel === 'inst' && <InstitutionPanel group="loan" value={f.inst} onPick={(inst) => { set({ inst, name: f.name || inst + ' 대출' }); setPanel(null); }} />}
       <Row>
         <Field label="매달 상환액(원)">
           <MoneyInput testID="monthly" value={f.monthly} onChange={(monthly) => set({ monthly })} placeholder="0 = 일시상환" />
@@ -299,8 +299,8 @@ export function LoanForm({ editing, visible, onClose }: { editing: Loan | null; 
         : !info ? <Preview message={{ text: '대출 금액과 시작일을 넣으면 매달 그날 자동으로 상환돼요' }} />
         : <Preview items={[
             ['지금까지 상환', `${info.paid}회${info.totalN ? ` / ${info.totalN}회` : ''}`],
-            ['남은 금액', won(info.balance)],
-            ...(info.lumpAtEnd ? [['만기 일시상환', won(info.lumpAtEnd)] as [string, string]]
+            ['남은 금액', info.done ? '0원 (상환 완료)' : won(info.balance)],
+            ...(info.done ? [] : info.lumpAtEnd ? [['만기 일시상환', won(info.lumpAtEnd)] as [string, string]]
               : info.finish ? [['다 갚는 날', fmtD(info.finish)] as [string, string]] : []),
           ]} />}
       <ErrorText>{error}</ErrorText>

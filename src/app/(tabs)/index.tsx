@@ -17,8 +17,9 @@ function SectionHead({ title, count, onAdd, testID }: { title: string; count?: n
         {title}{count ? <Text style={{ color: t.muted, fontWeight: '500', fontSize: 16 }}>  {count}개</Text> : null}
       </Text>
       {onAdd && (
-        <Pressable testID={testID} onPress={onAdd} hitSlop={10} accessibilityRole="button">
-          <Text style={{ color: t.muted, fontSize: 14 }}>+ 추가</Text>
+        <Pressable testID={testID} onPress={onAdd} hitSlop={8} accessibilityRole="button"
+          style={{ backgroundColor: t.card, borderRadius: 99, paddingVertical: 8, paddingHorizontal: 14 }}>
+          <Text style={{ color: t.fg, fontSize: 14, fontWeight: '600' }}>+ 추가</Text>
         </Pressable>
       )}
     </View>
@@ -36,7 +37,7 @@ export default function AssetsScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <ScrollView contentContainerStyle={{ paddingTop: inset.top + 12, paddingBottom: 32, paddingHorizontal: 16, gap: 18, maxWidth: 480, width: '100%', alignSelf: 'center' }}>
+      <ScrollView contentContainerStyle={{ paddingTop: inset.top + 12, paddingBottom: 96, paddingHorizontal: 16, gap: 18, maxWidth: 480, width: '100%', alignSelf: 'center' }}>
         <Text style={{ color: t.fg, fontSize: 22, fontWeight: '700', marginHorizontal: 4 }}>자산</Text>
         <Summary />
 
@@ -66,6 +67,17 @@ export default function AssetsScreen() {
           매달 납입·상환은 설정한 날짜가 지나면 자동으로 반영돼요.{'\n'}이자는 포함하지 않아요. 항목을 누르면 수정·삭제할 수 있어요.
         </Text>
       </ScrollView>
+
+      {/* 어디까지 스크롤해도 바로 누를 수 있는 자산 추가 버튼 */}
+      {assets.length > 0 && (
+        <Pressable testID="fab-add" onPress={() => setAssetForm({ open: true, editing: null })} accessibilityRole="button" accessibilityLabel="자산 추가"
+          style={({ pressed }) => ({ position: 'absolute', right: 20, bottom: 20, height: 52, paddingHorizontal: 20, borderRadius: 26, backgroundColor: t.accent,
+            flexDirection: 'row', alignItems: 'center', gap: 6, opacity: pressed ? 0.8 : 1,
+            shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 5 })}>
+          <Text style={{ color: t.accentFg, fontSize: 22, lineHeight: 24, fontWeight: '600' }}>+</Text>
+          <Text style={{ color: t.accentFg, fontSize: 15, fontWeight: '700' }}>자산 추가</Text>
+        </Pressable>
+      )}
 
       <AssetForm visible={assetForm.open} editing={assetForm.editing} onClose={() => setAssetForm({ open: false, editing: null })} />
       <LoanForm visible={loanForm.open} editing={loanForm.editing} onClose={() => setLoanForm({ open: false, editing: null })} />

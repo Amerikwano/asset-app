@@ -132,8 +132,8 @@ export function MonthlyCard() {
   const counted = list.filter((x) => !x.skip);
   const inSum = counted.filter((x) => !x.loan).reduce((s, x) => s + x.amt, 0);
   const outSum = counted.filter((x) => x.loan).reduce((s, x) => s + x.amt, 0);
-  const sum = inSum + outSum;
-  const done = counted.filter((x) => x.done).reduce((s, x) => s + x.amt, 0);
+  const inDone = counted.filter((x) => !x.loan && x.done).reduce((s, x) => s + x.amt, 0);
+  const outDone = counted.filter((x) => x.loan && x.done).reduce((s, x) => s + x.amt, 0);
   const title = `${now.getMonth() + 1}월 ${outs.length ? '납입·상환' : '납입'}`;
 
   return (
@@ -145,10 +145,12 @@ export function MonthlyCard() {
         ) : (
           <>
             <View style={{ paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: t.line, gap: 4 }}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                <Text style={{ color: t.muted, fontSize: 13 }}>납입 {ins.filter((x) => !x.skip).length}건</Text>
-                <Text testID="monthly-in" style={{ color: t.fg, fontSize: 20, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{won(inSum)}</Text>
-              </View>
+              {ins.length > 0 && (
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
+                  <Text style={{ color: t.muted, fontSize: 13 }}>납입 {ins.filter((x) => !x.skip).length}건</Text>
+                  <Text testID="monthly-in" style={{ color: t.fg, fontSize: 20, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{won(inSum)}</Text>
+                </View>
+              )}
               {outs.length > 0 && (
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
                   <Text style={{ color: t.muted, fontSize: 13 }}>대출 상환 {outs.length}건</Text>
@@ -166,15 +168,16 @@ export function MonthlyCard() {
                   </View>
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <Text numberOfLines={1} style={{ color: t.fg, fontSize: 14 }}>{x.name}</Text>
-                    <Text style={{ color: ok ? t.ok : t.muted, fontSize: 11, fontWeight: '700' }}>{label}</Text>
+                    <Text style={{ color: x.skip ? t.warn : ok ? t.ok : t.muted, fontSize: 11, fontWeight: '700' }}>{label}</Text>
                   </View>
-                  <Text style={{ color: t.fg, fontSize: 13, fontVariant: ['tabular-nums'] }}>{x.loan ? '−' : ''}{won(x.amt)}</Text>
+                  <Text style={{ color: x.skip ? t.muted : t.fg, fontSize: 13, fontVariant: ['tabular-nums'], textDecorationLine: x.skip ? 'line-through' : 'none' }}>{x.loan ? '−' : ''}{won(x.amt)}</Text>
                 </View>
               );
             })}
-            <Text style={{ color: t.muted, fontSize: 12, textAlign: 'center', marginTop: 8 }}>
-              이번 달 {won(done)} 완료 · {won(sum - done)} 남음
-            </Text>
+            <View style={{ marginTop: 8, gap: 2 }}>
+              {ins.length > 0 && <Text style={{ color: t.muted, fontSize: 12, textAlign: 'center' }}>납입 {won(inDone)} 완료 · {won(inSum - inDone)} 남음</Text>}
+              {outs.length > 0 && <Text style={{ color: t.muted, fontSize: 12, textAlign: 'center' }}>상환 {won(outDone)} 완료 · {won(outSum - outDone)} 남음</Text>}
+            </View>
           </>
         )}
       </Card>

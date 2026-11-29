@@ -106,7 +106,7 @@ export function Seg<K extends string>({ options, value, onChange, testID, fill }
         const on = o.key === value;
         return (
           <Pressable key={o.key} testID={`${testID}-${o.key}`} onPress={() => onChange(o.key)} accessibilityState={{ selected: on }}
-            style={{ flex: fill ? 1 : undefined, flexShrink: 0, paddingVertical: 7, paddingHorizontal: 12, borderRadius: 8, alignItems: 'center', backgroundColor: on ? t.card : 'transparent' }}>
+            style={{ flex: fill ? 1 : undefined, flexShrink: 0, minHeight: 36, justifyContent: 'center', paddingVertical: 8, paddingHorizontal: 12, borderRadius: 8, alignItems: 'center', backgroundColor: on ? t.card : 'transparent' }}>
             <Text numberOfLines={1} style={{ fontSize: 13, color: on ? t.fg : t.muted, fontWeight: on ? '700' : '400' }}>{o.label}</Text>
           </Pressable>
         );

@@ -1,5 +1,6 @@
 import { Tabs } from 'expo-router/tabs';
 import type { ColorValue } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { useTheme } from '../../theme';
 
@@ -15,14 +16,15 @@ const icons = {
 
 export default function TabLayout() {
   const t = useTheme();
+  const inset = useSafeAreaInsets();
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: t.fg,
         tabBarInactiveTintColor: t.muted,
-        tabBarStyle: { backgroundColor: t.card, borderTopColor: t.line },
-        tabBarLabelStyle: { fontSize: 11 },
+        tabBarStyle: { backgroundColor: t.card, borderTopColor: t.line, height: 60 + inset.bottom, paddingTop: 6, paddingBottom: 8 + inset.bottom },
+        tabBarLabelStyle: { fontSize: 11, lineHeight: 14 },
         sceneStyle: { backgroundColor: t.bg },
       }}>
       <Tabs.Screen name="home" options={{ title: '홈', tabBarIcon: icons.home }} />

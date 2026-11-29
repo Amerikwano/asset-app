@@ -71,11 +71,10 @@ export default function AssetsScreen() {
       {/* 어디까지 스크롤해도 바로 누를 수 있는 자산 추가 버튼 */}
       {assets.length > 0 && (
         <Pressable testID="fab-add" onPress={() => setAssetForm({ open: true, editing: null })} accessibilityRole="button" accessibilityLabel="자산 추가"
-          style={({ pressed }) => ({ position: 'absolute', right: 20, bottom: 20, height: 52, paddingHorizontal: 20, borderRadius: 26, backgroundColor: t.accent,
-            flexDirection: 'row', alignItems: 'center', gap: 6, opacity: pressed ? 0.8 : 1,
+          style={({ pressed }) => ({ position: 'absolute', right: 16, bottom: 16, width: 56, height: 56, borderRadius: 28, backgroundColor: t.accent,
+            alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.8 : 1,
             shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 5 })}>
-          <Text style={{ color: t.accentFg, fontSize: 22, lineHeight: 24, fontWeight: '600' }}>+</Text>
-          <Text style={{ color: t.accentFg, fontSize: 15, fontWeight: '700' }}>자산 추가</Text>
+          <Text style={{ color: t.accentFg, fontSize: 30, lineHeight: 32, fontWeight: '500' }}>+</Text>
         </Pressable>
       )}
 

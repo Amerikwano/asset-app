@@ -23,8 +23,12 @@ export default function TabLayout() {
         headerShown: false,
         tabBarActiveTintColor: t.fg,
         tabBarInactiveTintColor: t.muted,
-        tabBarStyle: { backgroundColor: t.card, borderTopColor: t.line, height: 60 + inset.bottom, paddingTop: 6, paddingBottom: 8 + inset.bottom },
-        tabBarLabelStyle: { fontSize: 11, lineHeight: 14 },
+        // 아이콘 22 + 글자 14 + 여백이 들어가도록 탭 칸 높이를 따로 확보
+        tabBarStyle: { backgroundColor: t.card, borderTopColor: t.line, height: 64 + inset.bottom, paddingTop: 0, paddingBottom: inset.bottom },
+        tabBarItemStyle: { height: 64, paddingVertical: 6 },
+        // 글자 칸이 아이콘에 밀려 줄어들지 않게
+        tabBarLabelStyle: { fontSize: 11, lineHeight: 14, marginTop: 2, flexShrink: 0 },
+        tabBarIconStyle: { flexShrink: 0 },
         sceneStyle: { backgroundColor: t.bg },
       }}>
       <Tabs.Screen name="home" options={{ title: '홈', tabBarIcon: icons.home }} />

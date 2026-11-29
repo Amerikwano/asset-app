@@ -143,7 +143,7 @@ export function AssetForm({ editing, visible, onClose }: { editing: Asset | null
         </Field>
       </Row>
       {panel === 'sub' && <CategoryPanel value={f.sub} onPick={pickSub} />}
-      {panel === 'inst' && <InstitutionPanel group={f.sub} value={f.inst} onPick={(inst) => { set({ inst, name: f.name || inst }); setPanel(null); }} />}
+      {panel === 'inst' && <InstitutionPanel group={f.sub} value={f.inst} onPick={(inst) => { set({ inst, name: !f.name || f.name === f.inst ? inst : f.name }); setPanel(null); }} />}
 
       <Seg fill testID="kind" value={f.kind} onChange={(kind) => set({ kind, start: kind === 'rec' && !f.start ? toISO(now) : f.start })}
         options={[{ key: 'fixed', label: '잔액 직접 입력' }, { key: 'rec', label: '매달 납입' }]} />
@@ -206,8 +206,8 @@ function History({ open, onToggle, past, onSkip }: { open: boolean; onToggle: ()
             <View key={p.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 9, paddingHorizontal: 12, borderBottomWidth: 1, borderBottomColor: t.line }}>
               <Text style={{ flex: 1, fontSize: 13, color: p.skipped ? t.muted : t.fg, textDecorationLine: p.skipped ? 'line-through' : 'none' }}>{fmtD(p.date)}</Text>
               <Text style={{ fontSize: 13, color: p.skipped ? t.muted : t.ok, fontVariant: ['tabular-nums'] }}>{p.skipped ? '건너뜀' : '+' + won(p.amt)}</Text>
-              <Pressable testID={`skip-${p.key}`} onPress={() => onSkip(p.key)} style={{ backgroundColor: t.bg, borderRadius: 8, paddingVertical: 4, paddingHorizontal: 8 }}>
-                <Text style={{ fontSize: 12, color: t.muted }}>{p.skipped ? '되돌리기' : '건너뛰기'}</Text>
+              <Pressable testID={`skip-${p.key}`} onPress={() => onSkip(p.key)} hitSlop={4} style={{ backgroundColor: t.bg, borderRadius: 8, minHeight: 36, justifyContent: 'center', paddingHorizontal: 12 }}>
+                <Text style={{ fontSize: 13, color: t.fg }}>{p.skipped ? '되돌리기' : '건너뛰기'}</Text>
               </Pressable>
             </View>
           ))}
@@ -279,7 +279,7 @@ export function LoanForm({ editing, visible, onClose }: { editing: Loan | null; 
           <MoneyInput testID="principal" value={f.principal} onChange={(principal) => set({ principal })} placeholder="0" />
         </Field>
       </Row>
-      {panel === 'inst' && <InstitutionPanel group="loan" value={f.inst} onPick={(inst) => { set({ inst, name: f.name || inst + ' 대출' }); setPanel(null); }} />}
+      {panel === 'inst' && <InstitutionPanel group="loan" value={f.inst} onPick={(inst) => { set({ inst, name: !f.name || f.name === f.inst + ' 대출' ? inst + ' 대출' : f.name }); setPanel(null); }} />}
       <Row>
         <Field label="매달 상환액(원)">
           <MoneyInput testID="monthly" value={f.monthly} onChange={(monthly) => set({ monthly })} placeholder="0 = 일시상환" />

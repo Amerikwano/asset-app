@@ -107,7 +107,7 @@ export function LoanList({ onEdit }: { onEdit: (l: Loan) => void }) {
       {loans.map((l, idx) => {
         const i = loanInfo(l, now);
         const end = parseDate(l.end);
-        const meta = l.monthly ? `월 ${man(l.monthly)} · 매달 ${l.day}일 상환` : '만기 일시상환';
+        const meta = l.monthly ? `월 ${man(l.monthly)} · 매달 ${l.day}일 상환` : end ? '만기 일시상환' : '상환 방식·만기 미정';
         const sub = i.done ? '상환 완료' : i.lumpAtEnd && end ? `만기 ${ym(end)} · ${man(i.lumpAtEnd)} 일시상환`
           : i.finish ? `완료 예정 ${ym(i.finish)}` : end ? `만기 ${ym(end)}` : undefined;
         return (
@@ -168,7 +168,7 @@ export function MonthlyCard() {
                   </View>
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <Text numberOfLines={1} style={{ color: t.fg, fontSize: 14 }}>{x.name}</Text>
-                    <Text style={{ color: x.skip ? t.warn : ok ? t.ok : t.muted, fontSize: 11, fontWeight: '700' }}>{label}</Text>
+                    <Text style={{ color: x.skip ? t.warn : ok ? t.ok : t.muted, fontSize: 12, fontWeight: '700' }}>{label}</Text>
                   </View>
                   <Text style={{ color: x.skip ? t.muted : t.fg, fontSize: 13, fontVariant: ['tabular-nums'], textDecorationLine: x.skip ? 'line-through' : 'none' }}>{x.loan ? '−' : ''}{won(x.amt)}</Text>
                 </View>

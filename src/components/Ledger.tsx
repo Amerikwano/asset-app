@@ -1,6 +1,6 @@
 import * as Clipboard from 'expo-clipboard';
 import { useEffect, useMemo, useState } from 'react';
-import { Platform, Pressable, Text, View } from 'react-native';
+import { Linking, Platform, Pressable, Text, View } from 'react-native';
 import { fmtD, won } from '../logic/format';
 import { parseDate, toISO } from '../logic/schedule';
 import { IN_CATEGORIES, OUT_CATEGORIES, parseMany, splitMessages, type Tx, type TxType } from '../logic/sms';
@@ -248,6 +248,7 @@ export function SmsImport({ visible, onClose, onDone, initialText }: { visible: 
 
 export const WEB_SMS_URL = 'https://amerikwano.github.io/asset-app/sms?text=';
 export const APP_SMS_URL = 'assetapp://sms?text=';
+export const SHORTCUT_URL = 'https://amerikwano.github.io/asset-app/sms-to-ledger.shortcut';
 
 export function AutoGuide() {
   const t = useTheme();
@@ -273,14 +274,17 @@ export function AutoGuide() {
       {open === 'ios' && (
         <View style={{ gap: 6 }}>
           <Text style={{ color: t.muted, fontSize: 12 }}>iOS 17 이상. 어렵다면 위의 '복사한 문자 추가'만 써도 돼요.</Text>
-          {step(1, "'단축어' 앱을 열고 맨 아래 가운데 '자동화'를 누르세요. 오른쪽 위 '+'를 누르세요.")}
-          {step(2, "목록을 아래로 내리면 '메시지'가 있어요(초록 말풍선). 누르세요.")}
+          <Pressable testID="get-shortcut" onPress={() => Linking.openURL(SHORTCUT_URL)}
+            style={{ alignSelf: 'flex-start', backgroundColor: t.accent, borderRadius: 10, paddingVertical: 10, paddingHorizontal: 14 }}>
+            <Text style={{ color: t.accentFg, fontSize: 14, fontWeight: '700' }}>① 단축어 받기 ('문자를 가계부에')</Text>
+          </Pressable>
+          {step(1, "위 버튼을 누르고 열리는 화면에서 '단축어 추가'를 누르세요. (파일로 받아지면 '파일' 앱에서 눌러 여세요)")}
+          {step(2, "'단축어' 앱 맨 아래 '자동화' → 오른쪽 위 '+'. 목록을 아래로 내려 '메시지'(초록 말풍선)를 누르세요.")}
           {step(3, "'메시지 포함' 줄의 '선택'을 누르고 '승인'을 입력한 뒤 '완료'. '발신자'는 비워 두세요.")}
-          {step(4, "아래에서 '즉시 실행'을 고르고 오른쪽 위 '다음'을 누르세요.")}
-          {step(5, "'새로운 빈 자동화'를 누르세요.")}
-          {step(6, "'동작 추가' 검색창에 'URL 인코드'를 쓰고 눌러 추가하세요. 파란 글씨 '텍스트'를 누르면 나오는 목록에서 '단축어 입력'을 고르세요. (메시지 내용이 '단축어 입력'이라는 이름으로 들어와요)")}
-          {step(7, "아래 검색창에 'URL 열기'를 쓰고 눌러 추가하세요. 파란 글씨 'URL'을 누르고 아래 '주소 복사'로 복사한 주소를 붙여 넣은 뒤, 키보드 위 줄에서 'URL 인코딩된 텍스트'를 눌러 주소 끝에 붙이세요.")}
-          {step(8, "오른쪽 위 '완료'. 은행 입금 문자도 받으려면 1~8을 한 번 더 하고 3번에서 '입금'을 넣으세요.")}
+          {step(4, "아래에서 '즉시 실행'을 고르고 오른쪽 위 '다음' → '새로운 빈 자동화'.")}
+          {step(5, "'동작 추가' 검색창에 '단축어 실행'을 쓰고 눌러 추가하세요. 파란 글씨 '단축어'를 눌러 '문자를 가계부에'를 고르세요.")}
+          {step(6, "'단축어 실행' 줄 오른쪽 '>'를 눌러 펼치고, '입력'을 눌러 '단축어 입력'을 고르세요. 오른쪽 위 '완료'.")}
+          {step(7, "은행 입금 문자도 받으려면 2~6을 한 번 더 하고 3번에서 '입금'을 넣으세요.")}
         </View>
       )}
       {open === 'android' && (

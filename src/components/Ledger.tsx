@@ -261,8 +261,19 @@ export function AutoGuide() {
     </View>
   );
   const url = Platform.OS === 'web' ? WEB_SMS_URL : APP_SMS_URL;
-  const [copiedS, setCopiedS] = useState(false);
-  const sentence = "'승인' 또는 '입금'이 들어간 문자 메시지를 받으면 묻지 않고 즉시, 받은 메시지 내용을 입력으로 넘겨서 '문자를 가계부에' 단축어를 실행해줘";
+  const [copiedKey, setCopiedKey] = useState('');
+  const makeSentence = `단축어 입력으로 받은 텍스트를 URL 인코딩하고, 텍스트 동작에 ${url} 를 쓰고 바로 뒤에 인코딩된 텍스트를 붙인 다음, 그 텍스트로 URL 열기를 해줘`;
+  const linkSentence = "'승인' 또는 '입금'이 들어간 문자 메시지를 받으면 묻지 않고 즉시, 받은 메시지 내용을 입력으로 넘겨서 '문자를 가계부에' 단축어를 실행해줘";
+  const copyBox = (id: string, text: string) => (
+    <View style={{ backgroundColor: t.bg, borderRadius: 10, padding: 10, gap: 6 }}>
+      <Text selectable testID={`${id}-text`} style={{ color: t.muted, fontSize: 12, lineHeight: 18 }}>{text}</Text>
+      <Pressable testID={id} onPress={async () => { await Clipboard.setStringAsync(text); setCopiedKey(id); }}
+        style={{ alignSelf: 'flex-start', backgroundColor: t.accent, borderRadius: 8, paddingVertical: 11, paddingHorizontal: 14 }}>
+        <Text style={{ color: t.accentFg, fontSize: 13, fontWeight: '700' }}>{copiedKey === id ? '복사했어요' : '문장 복사'}</Text>
+      </Pressable>
+    </View>
+  );
+  const head = (s: string) => <Text style={{ color: t.fg, fontSize: 14, fontWeight: '700', marginTop: 6 }}>{s}</Text>;
   return (
     <Card style={{ gap: 10 }}>
       <Text style={{ color: t.fg, fontSize: 16, fontWeight: '700' }}>문자 오면 자동으로 채우기</Text>
@@ -275,28 +286,23 @@ export function AutoGuide() {
       </View>
       {open === 'ios' && (
         <View style={{ gap: 6 }}>
-          <Text style={{ color: t.muted, fontSize: 12 }}>iOS 17 이상. 어렵다면 위의 '복사한 문자 추가'만 써도 돼요.</Text>
+          <Text style={{ color: t.muted, fontSize: 12 }}>{"iOS 17 이상. 어렵다면 위의 '복사한 문자 추가'만 써도 돼요."}</Text>
+          {head("① '문자를 가계부에' 단축어 만들기")}
           <Pressable testID="get-shortcut" onPress={() => Linking.openURL(SHORTCUT_URL)}
             style={{ alignSelf: 'flex-start', backgroundColor: t.accent, borderRadius: 10, paddingVertical: 10, paddingHorizontal: 14 }}>
-            <Text style={{ color: t.accentFg, fontSize: 14, fontWeight: '700' }}>① 단축어 받기 ('문자를 가계부에')</Text>
+            <Text style={{ color: t.accentFg, fontSize: 14, fontWeight: '700' }}>단축어 받기</Text>
           </Pressable>
-          {step(1, "위 버튼을 누르고 열리는 화면에서 '단축어 추가'를 누르세요. (파일로 받아지면 '파일' 앱에서 눌러 여세요)")}
-          <View style={{ backgroundColor: t.bg, borderRadius: 10, padding: 10, gap: 6 }}>
-            <Text style={{ color: t.fg, fontSize: 13, lineHeight: 19 }}>
-              {"② 문자와 연결하기: 아래 문장을 복사하고 '단축어' 앱 오른쪽 위 '+' → '단축어 설명' 칸에 붙여넣으세요. 잘 안 되면 아래 2~7을 직접 하세요."}
-            </Text>
-            <Text selectable testID="shortcut-sentence" style={{ color: t.muted, fontSize: 12, lineHeight: 18 }}>{sentence}</Text>
-            <Pressable testID="copy-sentence" onPress={async () => { await Clipboard.setStringAsync(sentence); setCopiedS(true); }}
-              style={{ alignSelf: 'flex-start', backgroundColor: t.accent, borderRadius: 8, paddingVertical: 8, paddingHorizontal: 12 }}>
-              <Text style={{ color: t.accentFg, fontSize: 13, fontWeight: '700' }}>{copiedS ? '복사했어요' : '문장 복사'}</Text>
-            </Pressable>
-          </View>
-          {step(2, "'단축어' 앱 맨 아래 '자동화' → 오른쪽 위 '+'. 목록을 아래로 내려 '메시지'(초록 말풍선)를 누르세요.")}
-          {step(3, "'메시지 포함' 줄의 '선택'을 누르고 '승인'을 입력한 뒤 '완료'. '발신자'는 비워 두세요.")}
-          {step(4, "아래에서 '즉시 실행'을 고르고 오른쪽 위 '다음' → '새로운 빈 자동화'.")}
-          {step(5, "'동작 추가' 검색창에 '단축어 실행'을 쓰고 눌러 추가하세요. 파란 글씨 '단축어'를 눌러 '문자를 가계부에'를 고르세요.")}
-          {step(6, "'단축어 실행' 줄 오른쪽 '>'를 눌러 펼치고, '입력'을 눌러 '단축어 입력'을 고르세요. 오른쪽 위 '완료'.")}
-          {step(7, "은행 입금 문자도 받으려면 2~6을 한 번 더 하고 3번에서 '입금'을 넣으세요.")}
+          {step(1, "버튼을 누르고 '단축어 추가'를 누르세요. 이름이 '문자를 가계부에'로 들어가요.")}
+          {step(2, "버튼으로 안 되면: 아래 문장을 복사 → '단축어' 앱 오른쪽 위 '+' → '단축어 설명' 칸에 붙여넣으세요.")}
+          {copyBox('copy-make', makeSentence)}
+          {step(3, "문장으로 만들었다면 이름을 꼭 바꾸세요: 위쪽 제목 옆 '⌄' → '이름 변경' → '문자를 가계부에'.")}
+          {head('② 문자와 연결하기 (자동화)')}
+          {step(1, "아래 문장을 복사 → '단축어' 앱 오른쪽 위 '+' → '단축어 설명' 칸에 붙여넣으세요.")}
+          {copyBox('copy-link', linkSentence)}
+          {step(2, "만들어지면 '편집'에서 '문자를 가계부에 실행' 옆 '⌄'를 눌러 '입력'이 '단축어 입력'인지 확인하세요.")}
+          {head('③ 홈 화면 아이콘')}
+          {step(1, "문자는 Safari로 열려서 Safari에 저장돼요. Safari 공유 버튼 → '홈 화면에 추가'에서 '웹 앱으로 열기'를 끄고 추가하면 아이콘도 Safari로 열려요.")}
+          {step(2, "전에 쓰던 홈 화면 앱 데이터는 홈 맨 아래 '백업·복원'으로 옮기세요.")}
         </View>
       )}
       {open === 'android' && (
@@ -307,7 +313,7 @@ export function AutoGuide() {
           {step(4, '카드 문자가 오면 앱이 열리면서 가계부에 추가돼요.')}
         </View>
       )}
-      {open && (
+      {open === 'android' && (
         <View style={{ backgroundColor: t.bg, borderRadius: 10, padding: 10, gap: 4 }}>
           <Text style={{ color: t.muted, fontSize: 12 }}>넘겨줄 주소</Text>
           <Pressable testID="copy-sms-url" onPress={async () => { await Clipboard.setStringAsync(url); setCopied(true); }}

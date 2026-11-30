@@ -51,6 +51,10 @@ type Store = {
   clearSample: () => void;
   /** 자산·대출·가계부·목표 모두 지우기 */
   resetAll: () => void;
+  /** 백업: 모든 데이터를 글자로 */
+  exportData: () => string;
+  /** 복원: 자산·대출·목표는 백업으로 바꾸고 가계부는 합친다. 실패하면 null */
+  importData: (text: string) => { assets: number; loans: number; txs: number } | null;
 };
 
 const Ctx = createContext<Store | null>(null);
@@ -129,6 +133,41 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     hasSample: assets.some(isSample),
     clearSample: () => setAssets((p) => p.filter((a) => !isSample(a))),
     resetAll: () => { setAssets([]); setLoans([]); setTxs([]); setGoal(null); setPrices({}); },
+    exportData: () => JSON.stringify({ app: 'my-assets', v: 1, at: new Date().toISOString(), assets, loans, txs, goal }),
+    importData: (text) => {
+      let d: { app?: string; assets?: Asset[]; loans?: Loan[]; txs?: Tx[]; goal?: Goal | null };
+      try {
+        const raw = text.trim();
+        d = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1));
+      } catch {
+        return null;
+      }
+      if (d?.app !== 'my-assets' || !Array.isArray(d.assets) || !Array.isArray(d.loans) || !Array.isArray(d.txs)) return null;
+      // 모양이 맞는 항목만 (손으로 고친 백업이나 다른 버전 대비)
+      const str = (v: unknown) => typeof v === 'string';
+      const num = (v: unknown) => typeof v === 'number' && Number.isFinite(v);
+      const okAsset = (a: Asset) => a && str(a.id) && str(a.name) && str(a.inst) && str(a.sub) && (a.kind === 'fixed' || a.kind === 'rec') && num(a.amt);
+      const okLoan = (l: Loan) => l && str(l.id) && str(l.name) && num(l.principal);
+      const okTx = (x: Tx) => x && str(x.id) && str(x.date) && (x.type === 'in' || x.type === 'out') && num(x.amount) && str(x.memo) && str(x.category);
+      if (!d.assets.every(okAsset) || !d.loans.every(okLoan) || !d.txs.every(okTx)) return null;
+      if (d.goal != null && typeof d.goal !== 'object') return null;
+      const ids = new Set(txs.map((x) => x.id));
+      const keys = new Set(txs.map((x) => x.key).filter(Boolean));
+      const add: Tx[] = [];
+      for (const x of d.txs) {
+        if (ids.has(x.id) || (x.key && keys.has(x.key))) continue;
+        ids.add(x.id);
+        if (x.key) keys.add(x.key);
+        add.push(x);
+      }
+      setAssets(d.assets);
+      setLoans(d.loans);
+      setGoal(d.goal ?? null);
+      setTxs((p) => [...p, ...add]);
+      setPrices({});
+      setWake((w) => w + 1);
+      return { assets: d.assets.length, loans: d.loans.length, txs: add.length };
+    },
   }), [ready, now, assets, loans, txs, goal, prices, pricedAt]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

@@ -18,7 +18,7 @@ const tags = [
   '<style>html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}body{position:fixed;inset:0;width:100%}body{font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",Roboto,"Segoe UI",sans-serif}#root{height:100%;display:flex}input[type=date]::-webkit-date-and-time-value{text-align:left}input[type=date]::-webkit-calendar-picker-indicator{display:none}</style>',
   // 손가락으로 확대·두 번 탭 확대 막기 (앱처럼). 아이폰 사파리는 user-scalable을 무시해서 제스처도 막는다
   '<style>html,body{touch-action:pan-x pan-y}*{touch-action:manipulation}</style>',
-  '<script>(function(){var s=function(e){e.preventDefault()};["gesturestart","gesturechange","gestureend"].forEach(function(n){document.addEventListener(n,s,{passive:false})});document.addEventListener("touchmove",function(e){if(e.touches.length>1||(e.scale&&e.scale!==1))e.preventDefault()},{passive:false})})();</script>',
+  '<script>(function(){var o={passive:false,capture:true};var s=function(e){e.preventDefault()};["gesturestart","gesturechange","gestureend"].forEach(function(n){document.addEventListener(n,s,o);window.addEventListener(n,s,o)});document.addEventListener("touchstart",function(e){if(e.touches.length>1)e.preventDefault()},o);document.addEventListener("touchmove",function(e){if(e.touches.length>1||(e.scale&&e.scale!==1))e.preventDefault()},o);var last=0;document.addEventListener("touchend",function(e){var n=Date.now();if(n-last<300&&e.target&&!/INPUT|TEXTAREA/.test(e.target.tagName))e.preventDefault();last=n},o);document.addEventListener("dblclick",s,o)})();</script>',
 ].join('');
 const file = new URL('index.html', dist);
 let html = readFileSync(file, 'utf8').replace(/<link rel="icon"[^>]*>/, '');

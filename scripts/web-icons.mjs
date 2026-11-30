@@ -16,11 +16,15 @@ const tags = [
   '<meta name="google" content="notranslate"/>',
   // 아이폰 사파리: 페이지 전체가 당겨지거나 키보드 때문에 밀려 올라가지 않게 고정 (스크롤은 앱 안쪽 화면만)
   '<style>html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}body{position:fixed;inset:0;width:100%}body{font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",Roboto,"Segoe UI",sans-serif}#root{height:100%;display:flex}input[type=date]::-webkit-date-and-time-value{text-align:left}input[type=date]::-webkit-calendar-picker-indicator{display:none}</style>',
+  // 손가락으로 확대·두 번 탭 확대 막기 (앱처럼). 아이폰 사파리는 user-scalable을 무시해서 제스처도 막는다
+  '<style>html,body{touch-action:pan-x pan-y}*{touch-action:manipulation}</style>',
+  '<script>(function(){var s=function(e){e.preventDefault()};["gesturestart","gesturechange","gestureend"].forEach(function(n){document.addEventListener(n,s,{passive:false})});document.addEventListener("touchmove",function(e){if(e.touches.length>1||(e.scale&&e.scale!==1))e.preventDefault()},{passive:false})})();</script>',
 ].join('');
 const file = new URL('index.html', dist);
 let html = readFileSync(file, 'utf8').replace(/<link rel="icon"[^>]*>/, '');
 // 한국어 페이지로 표시해서 크롬이 '번역하시겠습니까?'를 띄우지 않게
 html = html.replace(/<html[^>]*>/, '<html lang="ko" translate="no">');
+html = html.replace(/<meta name="viewport"[^>]*>/, '<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, shrink-to-fit=no" />');
 html = html.replace('</head>', `${tags}</head>`);
 writeFileSync(file, html);
 console.log(`web icons added (v=${v})`);

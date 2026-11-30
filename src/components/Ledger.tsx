@@ -1,3 +1,4 @@
+import * as Clipboard from 'expo-clipboard';
 import { useEffect, useMemo, useState } from 'react';
 import { Platform, Pressable, Text, View } from 'react-native';
 import { fmtD, won } from '../logic/format';
@@ -179,11 +180,11 @@ export function TxForm({ visible, editing, onClose, month, onSaved }: { visible:
 
 /* ---------------------------- 문자 붙여넣기 ---------------------------- */
 
-export function SmsImport({ visible, onClose, onDone }: { visible: boolean; onClose: () => void; onDone: (added: number, month?: string) => void }) {
+export function SmsImport({ visible, onClose, onDone, initialText }: { visible: boolean; onClose: () => void; onDone: (added: number, month?: string) => void; initialText?: string }) {
   const t = useTheme();
   const { now, addTxs, txs } = useStore();
   const [text, setText] = useState('');
-  useEffect(() => { if (visible) setText(''); }, [visible]);
+  useEffect(() => { if (visible) setText(initialText ?? ''); }, [visible, initialText]);
   const parsed = useMemo(() => (text.trim() ? parseMany(text, now) : []), [text, now]);
   const total = useMemo(() => (text.trim() ? splitMessages(text).length : 0), [text]);
   const have = useMemo(() => new Set(txs.map((x) => x.key)), [txs]);
@@ -251,6 +252,7 @@ export const APP_SMS_URL = 'assetapp://sms?text=';
 export function AutoGuide() {
   const t = useTheme();
   const [open, setOpen] = useState<'ios' | 'android' | null>(null);
+  const [copied, setCopied] = useState(false);
   const step = (n: number, s: string) => (
     <View key={n} style={{ flexDirection: 'row', gap: 8 }}>
       <Text style={{ color: t.muted, fontSize: 13, width: 16 }}>{n}.</Text>
@@ -270,10 +272,15 @@ export function AutoGuide() {
       </View>
       {open === 'ios' && (
         <View style={{ gap: 6 }}>
-          {step(1, "'단축어' 앱 → 아래 '자동화' → '+' → '메시지'를 고르세요.")}
-          {step(2, "'메시지 포함'에 '승인'(카드)이나 '입금'(은행)을 넣고, '즉시 실행'을 켜세요. 승인·입금은 자동화를 하나씩 만들면 돼요.")}
-          {step(3, "동작 추가 → 'URL'을 고르고 아래 주소 뒤에 '단축어 입력'(메시지 내용)을 붙이세요. 그다음 'URL 인코딩' → 'URL 열기'를 추가하세요.")}
-          {step(4, '카드 문자가 오면 앱이 잠깐 열리면서 가계부에 추가돼요.')}
+          <Text style={{ color: t.muted, fontSize: 12 }}>iOS 17 이상. 어렵다면 위의 '복사한 문자 추가'만 써도 돼요.</Text>
+          {step(1, "'단축어' 앱을 열고 맨 아래 가운데 '자동화'를 누르세요. 오른쪽 위 '+'를 누르세요.")}
+          {step(2, "목록을 아래로 내리면 '메시지'가 있어요(초록 말풍선). 누르세요.")}
+          {step(3, "'메시지 포함' 줄의 '선택'을 누르고 '승인'을 입력한 뒤 '완료'. '발신자'는 비워 두세요.")}
+          {step(4, "아래에서 '즉시 실행'을 고르고 오른쪽 위 '다음'을 누르세요.")}
+          {step(5, "'새로운 빈 자동화'를 누르세요.")}
+          {step(6, "'동작 추가' 검색창에 'URL 인코드'를 쓰고 눌러 추가하세요. 파란 글씨 '텍스트'를 누르면 나오는 목록에서 '단축어 입력'을 고르세요. (메시지 내용이 '단축어 입력'이라는 이름으로 들어와요)")}
+          {step(7, "아래 검색창에 'URL 열기'를 쓰고 눌러 추가하세요. 파란 글씨 'URL'을 누르고 아래 '주소 복사'로 복사한 주소를 붙여 넣은 뒤, 키보드 위 줄에서 'URL 인코딩된 텍스트'를 눌러 주소 끝에 붙이세요.")}
+          {step(8, "오른쪽 위 '완료'. 은행 입금 문자도 받으려면 1~8을 한 번 더 하고 3번에서 '입금'을 넣으세요.")}
         </View>
       )}
       {open === 'android' && (
@@ -287,6 +294,10 @@ export function AutoGuide() {
       {open && (
         <View style={{ backgroundColor: t.bg, borderRadius: 10, padding: 10, gap: 4 }}>
           <Text style={{ color: t.muted, fontSize: 12 }}>넘겨줄 주소</Text>
+          <Pressable testID="copy-sms-url" onPress={async () => { await Clipboard.setStringAsync(url); setCopied(true); }}
+            style={{ alignSelf: 'flex-start', backgroundColor: t.accent, borderRadius: 8, paddingVertical: 8, paddingHorizontal: 12, marginTop: 2 }}>
+            <Text style={{ color: t.accentFg, fontSize: 13, fontWeight: '700' }}>{copied ? '복사했어요' : '주소 복사'}</Text>
+          </Pressable>
           <Text selectable testID="sms-url" style={{ color: t.fg, fontSize: 13, fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }) }}>{url}</Text>
           {Platform.OS !== 'web' && (
             <Text style={{ color: t.muted, fontSize: 12 }}>설치한 앱이 없으면(Expo Go로 쓰는 중) 웹 주소를 쓰세요: {WEB_SMS_URL}</Text>

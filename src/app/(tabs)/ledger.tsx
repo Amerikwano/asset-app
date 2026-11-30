@@ -1,3 +1,4 @@
+import * as Clipboard from 'expo-clipboard';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
@@ -24,6 +25,7 @@ export default function LedgerScreen() {
   const [month, setMonth] = useState(monthKeyOf(now));
   const [form, setForm] = useState<{ open: boolean; editing: Tx | null }>({ open: false, editing: null });
   const [smsOpen, setSmsOpen] = useState(false);
+  const [clipText, setClipText] = useState('');
   const [notice, setNotice] = useState('');
   const { list } = useMonthSummary(month);
 
@@ -63,9 +65,15 @@ export default function LedgerScreen() {
             style={{ flex: 1, backgroundColor: t.accent, borderRadius: 12, paddingVertical: 13, alignItems: 'center' }}>
             <Text style={{ color: t.accentFg, fontWeight: '700' }}>+ 직접 추가</Text>
           </Pressable>
-          <Pressable testID="open-sms" onPress={() => setSmsOpen(true)}
+          <Pressable testID="open-sms" onPress={async () => {
+              // 카드 문자를 복사해 두었으면 바로 채워서 연다 (아이폰은 '붙여넣기' 허용 말풍선이 뜰 수 있음)
+              let clip = '';
+              try { clip = await Clipboard.getStringAsync(); } catch { clip = ''; }
+              setClipText(/승인|입금|출금|결제|보냈어요/.test(clip) ? clip : '');
+              setSmsOpen(true);
+            }}
             style={{ flex: 1, backgroundColor: t.card, borderRadius: 12, paddingVertical: 13, alignItems: 'center' }}>
-            <Text style={{ color: t.fg, fontWeight: '700' }}>문자 붙여넣기</Text>
+            <Text style={{ color: t.fg, fontWeight: '700' }}>복사한 문자 추가</Text>
           </Pressable>
         </View>
 
@@ -75,7 +83,7 @@ export default function LedgerScreen() {
 
       <TxForm visible={form.open} editing={form.editing} month={month} onClose={() => setForm({ open: false, editing: null })}
         onSaved={(d) => setMonth(d.slice(0, 7))} />
-      <SmsImport visible={smsOpen} onClose={() => setSmsOpen(false)}
+      <SmsImport visible={smsOpen} initialText={clipText} onClose={() => setSmsOpen(false)}
         onDone={(n, mo) => { setNotice(n ? `문자에서 ${n}건을 추가했어요` : '이미 추가된 문자예요'); if (mo) setMonth(mo); }} />
     </View>
   );

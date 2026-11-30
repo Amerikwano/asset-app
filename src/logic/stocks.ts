@@ -1,9 +1,10 @@
 /**
  * 주식 보유 종목과 현재가.
  * - 종목 목록: public/stocks.json (코스피·코스닥·ETF, 배포할 때마다 새로 받음)
- * - 현재가: 휴대폰은 앱을 열 때 네이버 증권에서 바로 받고, 웹은 브라우저가 직접 못 불러서 stocks.json의 마지막 종가를 쓴다.
+ * - 현재가: 앱을 열 때 네이버 증권 실시간(웹은 JSONP), 실패하면 stocks.json의 마지막 종가.
  */
 import { Platform } from 'react-native';
+import { fetchLivePrices } from './naverLive';
 
 /**
  * 보유 종목. manual이면 목록에 없는 펀드·채권·예금 등을 직접 넣은 것: qty 1, buy = 넣은 원금, value = 지금 평가금액
@@ -33,17 +34,9 @@ export function loadStockList(): Promise<StockList | null> {
 /** 현재가: 휴대폰은 실시간, 실패하거나 웹이면 목록의 마지막 종가 */
 export async function fetchPrices(codes: string[]): Promise<{ prices: Prices; at: string } | null> {
   if (!codes.length) return null;
-  if (Platform.OS !== 'web') {
-    try {
-      const r = await fetch(`https://polling.finance.naver.com/api/realtime/domestic/stock/${codes.join(',')}`);
-      const d = (await r.json()) as { datas?: { itemCode: string; closePrice: string; localTradedAt?: string }[] };
-      const prices: Prices = {};
-      for (const x of d.datas ?? []) prices[x.itemCode] = Number(x.closePrice.replace(/[^0-9.]/g, '')) || 0;
-      if (Object.keys(prices).length) return { prices, at: new Date().toISOString() };
-    } catch {
-      // 아래 목록 종가로
-    }
-  }
+  // 웹·휴대폰 모두 실시간 (웹은 JSONP), 실패하면 목록의 마지막 종가
+  const live = await fetchLivePrices(codes);
+  if (live) return { prices: live, at: new Date().toISOString() };
   const list = await loadStockList();
   if (!list) return null;
   const want = new Set(codes);

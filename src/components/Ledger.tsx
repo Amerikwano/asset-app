@@ -268,7 +268,7 @@ export function AutoGuide() {
     <View style={{ backgroundColor: t.bg, borderRadius: 10, padding: 10, gap: 6 }}>
       <Text selectable testID={`${id}-text`} style={{ color: t.muted, fontSize: 12, lineHeight: 18 }}>{text}</Text>
       <Pressable testID={id} onPress={async () => { await Clipboard.setStringAsync(text); setCopiedKey(id); }}
-        style={{ alignSelf: 'flex-start', backgroundColor: t.accent, borderRadius: 8, paddingVertical: 8, paddingHorizontal: 12 }}>
+        style={{ alignSelf: 'flex-start', backgroundColor: t.accent, borderRadius: 8, paddingVertical: 11, paddingHorizontal: 14 }}>
         <Text style={{ color: t.accentFg, fontSize: 13, fontWeight: '700' }}>{copiedKey === id ? '복사했어요' : '문장 복사'}</Text>
       </Pressable>
     </View>

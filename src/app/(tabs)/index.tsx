@@ -66,13 +66,13 @@ function BackupCard({ onClose }: { onClose: () => void }) {
               setAsk(false);
               if (!r) return setMsg('백업 내용이 아니에요. 전체를 그대로 붙여넣었는지 확인해 주세요.');
               setText('');
-              setMsg(`복원했어요: 자산 ${r.assets}개 · 대출 ${r.loans}개 · 가계부 ${r.txs}건 추가`);
+              setMsg(`복원했어요: 자산 ${r.assets}개 · 대출 ${r.loans}개 · 가계부 ${r.txs}건 추가 (목표도 백업대로)`);
             }} />
           </View>
         </View>
       )}
       {msg ? <Text testID="backup-msg" style={{ color: /^(복원했어요|백업을)/.test(msg) ? t.ok : t.up, fontSize: 13, lineHeight: 19 }}>{msg}</Text> : null}
-      <Pressable onPress={onClose} hitSlop={8} style={{ alignSelf: 'center', paddingVertical: 6 }}>
+      <Pressable testID="backup-close" onPress={onClose} hitSlop={8} style={{ alignSelf: 'center', paddingVertical: 12, paddingHorizontal: 24 }}>
         <Text style={{ color: t.muted, fontSize: 13, textDecorationLine: 'underline' }}>닫기</Text>
       </Pressable>
     </Card>

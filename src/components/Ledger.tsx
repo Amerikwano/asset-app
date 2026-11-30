@@ -261,6 +261,8 @@ export function AutoGuide() {
     </View>
   );
   const url = Platform.OS === 'web' ? WEB_SMS_URL : APP_SMS_URL;
+  const [copiedS, setCopiedS] = useState(false);
+  const sentence = `단축어 입력으로 받은 텍스트를 URL 인코딩하고, ${url} 뒤에 붙여서 그 URL을 열어줘`;
   return (
     <Card style={{ gap: 10 }}>
       <Text style={{ color: t.fg, fontSize: 16, fontWeight: '700' }}>문자 오면 자동으로 채우기</Text>
@@ -279,6 +281,16 @@ export function AutoGuide() {
             <Text style={{ color: t.accentFg, fontSize: 14, fontWeight: '700' }}>① 단축어 받기 ('문자를 가계부에')</Text>
           </Pressable>
           {step(1, "위 버튼을 누르고 열리는 화면에서 '단축어 추가'를 누르세요. (파일로 받아지면 '파일' 앱에서 눌러 여세요)")}
+          <View style={{ backgroundColor: t.bg, borderRadius: 10, padding: 10, gap: 6 }}>
+            <Text style={{ color: t.fg, fontSize: 13, lineHeight: 19 }}>
+              {"받기가 안 되면: '단축어' 앱 오른쪽 위 '+' → '단축어 설명' 칸에 아래 문장을 붙여넣으세요. 만들어지면 이름을 '문자를 가계부에'로 바꾸세요."}
+            </Text>
+            <Text selectable testID="shortcut-sentence" style={{ color: t.muted, fontSize: 12, lineHeight: 18 }}>{sentence}</Text>
+            <Pressable testID="copy-sentence" onPress={async () => { await Clipboard.setStringAsync(sentence); setCopiedS(true); }}
+              style={{ alignSelf: 'flex-start', backgroundColor: t.accent, borderRadius: 8, paddingVertical: 8, paddingHorizontal: 12 }}>
+              <Text style={{ color: t.accentFg, fontSize: 13, fontWeight: '700' }}>{copiedS ? '복사했어요' : '문장 복사'}</Text>
+            </Pressable>
+          </View>
           {step(2, "'단축어' 앱 맨 아래 '자동화' → 오른쪽 위 '+'. 목록을 아래로 내려 '메시지'(초록 말풍선)를 누르세요.")}
           {step(3, "'메시지 포함' 줄의 '선택'을 누르고 '승인'을 입력한 뒤 '완료'. '발신자'는 비워 두세요.")}
           {step(4, "아래에서 '즉시 실행'을 고르고 오른쪽 위 '다음' → '새로운 빈 자동화'.")}

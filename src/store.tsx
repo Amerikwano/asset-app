@@ -51,6 +51,10 @@ type Store = {
   clearSample: () => void;
   /** 자산·대출·가계부·목표 모두 지우기 */
   resetAll: () => void;
+  /** 백업: 모든 데이터를 글자로 */
+  exportData: () => string;
+  /** 복원: 자산·대출·목표는 백업으로 바꾸고 가계부는 합친다. 실패하면 null */
+  importData: (text: string) => { assets: number; loans: number; txs: number } | null;
 };
 
 const Ctx = createContext<Store | null>(null);
@@ -129,6 +133,27 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     hasSample: assets.some(isSample),
     clearSample: () => setAssets((p) => p.filter((a) => !isSample(a))),
     resetAll: () => { setAssets([]); setLoans([]); setTxs([]); setGoal(null); setPrices({}); },
+    exportData: () => JSON.stringify({ app: 'my-assets', v: 1, at: new Date().toISOString(), assets, loans, txs, goal }),
+    importData: (text) => {
+      let d: { app?: string; assets?: Asset[]; loans?: Loan[]; txs?: Tx[]; goal?: Goal | null };
+      try {
+        const raw = text.trim();
+        d = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1));
+      } catch {
+        return null;
+      }
+      if (d?.app !== 'my-assets' || !Array.isArray(d.assets) || !Array.isArray(d.loans) || !Array.isArray(d.txs)) return null;
+      const ids = new Set(txs.map((x) => x.id));
+      const keys = new Set(txs.map((x) => x.key).filter(Boolean));
+      const add = d.txs.filter((x) => !ids.has(x.id) && !(x.key && keys.has(x.key)));
+      setAssets(d.assets);
+      setLoans(d.loans);
+      setGoal(d.goal ?? null);
+      setTxs((p) => [...p, ...add]);
+      setPrices({});
+      setWake((w) => w + 1);
+      return { assets: d.assets.length, loans: d.loans.length, txs: add.length };
+    },
   }), [ready, now, assets, loans, txs, goal, prices, pricedAt]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

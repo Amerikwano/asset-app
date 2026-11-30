@@ -19,6 +19,8 @@ const tags = [
   // 손가락으로 확대·두 번 탭 확대 막기 (앱처럼). 아이폰 사파리는 user-scalable을 무시해서 제스처도 막는다
   '<style>html,body{touch-action:pan-x pan-y}*{touch-action:manipulation}</style>',
   '<script>(function(){var s=function(e){e.preventDefault()};["gesturestart","gesturechange","gestureend"].forEach(function(n){document.addEventListener(n,s,{passive:false})});document.addEventListener("touchmove",function(e){if(e.touches.length>1||(e.scale&&e.scale!==1))e.preventDefault()},{passive:false})})();</script>',
+  // 새 버전 자동 적용: 앱을 열거나 다시 볼 때 새 빌드가 있으면 새 주소로 다시 열어 저장된 예전 페이지를 건너뛴다
+  '<script>(function(){try{var u=new URL(location.href);if(u.searchParams.has("_v")){u.searchParams.delete("_v");history.replaceState(history.state,"",u.pathname+u.search+u.hash)}}catch(e){}var busy=false;function cur(){var s=document.querySelector(\'script[src*="/web/entry-"]\');return s&&s.getAttribute("src")}function check(){if(busy||document.visibilityState!=="visible")return;busy=true;fetch("/asset-app/?_c="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/src="([^"]*\\/web\\/entry-[^"]+)"/);var c=cur();if(m&&c&&m[1]!==c){var v=new URL(location.href);v.searchParams.set("_v",Date.now());location.replace(v.toString())}}).catch(function(){}).then(function(){busy=false})}document.addEventListener("visibilitychange",check);window.addEventListener("focus",check);setTimeout(check,3000);setInterval(check,300000)})();</script>',
 ].join('');
 const file = new URL('index.html', dist);
 let html = readFileSync(file, 'utf8').replace(/<link rel="icon"[^>]*>/, '');

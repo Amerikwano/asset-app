@@ -262,7 +262,7 @@ export function AutoGuide() {
   );
   const url = Platform.OS === 'web' ? WEB_SMS_URL : APP_SMS_URL;
   const [copiedS, setCopiedS] = useState(false);
-  const sentence = `단축어 입력으로 받은 텍스트를 URL 인코딩하고, ${url} 뒤에 붙여서 그 URL을 열어줘`;
+  const sentence = "'승인' 또는 '입금'이 들어간 문자 메시지를 받으면 묻지 않고 즉시, 받은 메시지 내용을 입력으로 넘겨서 '문자를 가계부에' 단축어를 실행해줘";
   return (
     <Card style={{ gap: 10 }}>
       <Text style={{ color: t.fg, fontSize: 16, fontWeight: '700' }}>문자 오면 자동으로 채우기</Text>
@@ -283,7 +283,7 @@ export function AutoGuide() {
           {step(1, "위 버튼을 누르고 열리는 화면에서 '단축어 추가'를 누르세요. (파일로 받아지면 '파일' 앱에서 눌러 여세요)")}
           <View style={{ backgroundColor: t.bg, borderRadius: 10, padding: 10, gap: 6 }}>
             <Text style={{ color: t.fg, fontSize: 13, lineHeight: 19 }}>
-              {"받기가 안 되면: '단축어' 앱 오른쪽 위 '+' → '단축어 설명' 칸에 아래 문장을 붙여넣으세요. 만들어지면 이름을 '문자를 가계부에'로 바꾸세요."}
+              {"② 문자와 연결하기: 아래 문장을 복사하고 '단축어' 앱 오른쪽 위 '+' → '단축어 설명' 칸에 붙여넣으세요. 잘 안 되면 아래 2~7을 직접 하세요."}
             </Text>
             <Text selectable testID="shortcut-sentence" style={{ color: t.muted, fontSize: 12, lineHeight: 18 }}>{sentence}</Text>
             <Pressable testID="copy-sentence" onPress={async () => { await Clipboard.setStringAsync(sentence); setCopiedS(true); }}

@@ -10,7 +10,7 @@ const tags = [
   `<link rel="icon" href="/asset-app/favicon.ico?v=${v}"/>`,
   `<link rel="apple-touch-icon" href="/asset-app/apple-touch-icon.png?v=${v}"/>`,
   `<link rel="manifest" href="/asset-app/manifest.webmanifest?v=${v}"/>`,
-  '<meta name="apple-mobile-web-app-title" content="내 자산"/>',
+  '<meta name="apple-mobile-web-app-title" content="Leafy Wealth"/>',
   '<meta name="apple-mobile-web-app-capable" content="yes"/>',
   '<meta name="theme-color" content="#0f1b3d"/>',
   '<meta name="google" content="notranslate"/>',

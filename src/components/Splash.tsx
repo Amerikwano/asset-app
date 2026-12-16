@@ -79,7 +79,7 @@ export function SplashOverlay({ ready }: { ready: boolean }) {
     <Animated.View testID="splash" pointerEvents={ready && minDone ? 'none' : 'auto'}
       style={[StyleSheet.absoluteFill, { backgroundColor: BG, alignItems: 'center', justifyContent: 'center', gap: 22, opacity: fade, zIndex: 100 }]}>
       <SplashArt />
-      <Text style={{ color: '#e8eefc', fontSize: 20, fontWeight: '700', letterSpacing: 1 }}>내 자산</Text>
+      <Text style={{ color: '#e8eefc', fontSize: 20, fontWeight: '700', letterSpacing: 1 }}>Leafy Wealth</Text>
     </Animated.View>
   );
 }

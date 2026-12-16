@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "내 자산",
+    "name": "Leafy Wealth",
     "slug": "asset-app",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -23,7 +23,7 @@
     "web": {
       "favicon": "./assets/favicon.png",
       "output": "single",
-      "name": "내 자산",
+      "name": "Leafy Wealth",
       "themeColor": "#0f1b3d"
     },
     "plugins": [

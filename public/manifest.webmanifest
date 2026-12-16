@@ -1,6 +1,6 @@
 {
-  "name": "내 자산",
-  "short_name": "내 자산",
+  "name": "Leafy Wealth",
+  "short_name": "Leafy Wealth",
   "start_url": "/asset-app/",
   "scope": "/asset-app/",
   "display": "standalone",

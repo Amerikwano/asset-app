@@ -9,7 +9,7 @@ import { Linking, Platform, Pressable, ScrollView, Text, View, useWindowDimensio
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import bundled from '../../../public/tips.json';
 import bundledMarket from '../../../public/market.json';
-import { fetchLiveIndices } from '../../logic/naverLive';
+import { fetchLiveGold, fetchLiveIndices, type LiveGold } from '../../logic/naverLive';
 import { useNavScroll, useNavSpace } from '../../components/TabChrome';
 import { Card } from '../../components/ui';
 import { useTheme } from '../../theme';
@@ -23,7 +23,14 @@ const REMOTE = `${ROOT}/tips.json`;
 type Market = {
   updated: string;
   indices: { name: string; value: string; change: string; ratio: string; dir: number; open: boolean; at?: string }[];
+  gold?: LiveGold[];
   news: { title: string; summary: string; press: string; time: string; url: string }[];
+};
+
+/** 금 시세 기준 시각 (거래된 곳의 시각 그대로) */
+const goldStamp = (g: LiveGold) => {
+  const at = g.at ?? '';
+  return at.length >= 16 ? `${+at.slice(5, 7)}.${+at.slice(8, 10)} ${at.slice(11, 16)} 기준` : '';
 };
 
 /** 오늘의 시장: 지수와 주요 뉴스 (매일 자동 갱신되는 market.json) */
@@ -42,11 +49,11 @@ function MarketCard() {
       const file = await fetch(`${ROOT}/market.json?t=${Date.now()}`).then((r) => (r.ok ? r.json() : null)).catch(() => null) as Market | null;
       if (!alive) return;
       const base = file?.updated && file.updated >= (bundledMarket as Market).updated ? file : null;
-      const live = await fetchLiveIndices(); // 웹·휴대폰 모두 실시간 (웹은 JSONP)
+      const [live, gold] = await Promise.all([fetchLiveIndices(), fetchLiveGold()]); // 지수: 웹·휴대폰 실시간, 금: 휴대폰만 실시간
       if (!alive) return;
       setM((prev) => {
         const cur = base ?? prev;
-        return live ? { ...cur, indices: live } : cur;
+        return { ...cur, ...(live ? { indices: live } : {}), ...(gold ? { gold } : {}) };
       });
       if (live) setLiveAt(new Date().toTimeString().slice(0, 5));
       openRef.current = (live ?? base?.indices ?? []).some((x) => x.open);
@@ -81,6 +88,28 @@ function MarketCard() {
           </View>
         ))}
       </View>
+      {m.gold?.length ? (
+        <View style={{ gap: 6 }} testID="gold">
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
+            <Text style={{ color: t.muted, fontSize: 12 }}>금 시세</Text>
+            <Text style={{ color: t.muted, fontSize: 11 }}>{goldStamp(m.gold[0])}</Text>
+          </View>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            {m.gold.map((g) => {
+              const krw = g.unit.startsWith('원');
+              const n = Number(g.value.replace(/,/g, ''));
+              return (
+                <View key={g.name} style={{ flex: 1, backgroundColor: t.bg, borderRadius: 12, padding: 10, gap: 2 }}>
+                  <Text numberOfLines={1} style={{ color: t.muted, fontSize: narrow ? 10.5 : 12 }}>{g.name} · {krw ? '1g' : '1온스'}</Text>
+                  <Text numberOfLines={1} style={{ color: t.fg, fontSize: narrow ? 13 : 15, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{krw ? `${g.value}원` : `$${g.value}`}</Text>
+                  {krw && n > 0 ? <Text numberOfLines={1} style={{ color: t.muted, fontSize: 11, fontVariant: ['tabular-nums'] }}>한 돈 {Math.round(n * 3.75).toLocaleString('ko-KR')}원</Text> : null}
+                  <Text numberOfLines={1} style={{ color: color(g.dir), fontSize: 11, fontVariant: ['tabular-nums'] }}>{sign(g.dir)}{g.change} ({g.dir < 0 ? '−' : g.dir > 0 ? '+' : ''}{g.ratio}%)</Text>
+                </View>
+              );
+            })}
+          </View>
+        </View>
+      ) : null}
       <View style={{ gap: 2 }}>
         <Text style={{ color: t.muted, fontSize: 12, marginBottom: 2 }}>주요 증시 뉴스</Text>
         {m.news.slice(0, all ? 8 : 4).map((n) => (

@@ -86,5 +86,27 @@
    "time": "2026-11-29 12:37",
    "url": "https://n.news.naver.com/mnews/article/629/0000556527"
   }
+ ],
+ "gold": [
+  {
+   "name": "국내 금",
+   "value": "160,370",
+   "unit": "원/g",
+   "change": "70",
+   "ratio": "0.04",
+   "dir": 1,
+   "at": "2026-12-17T13:09:46+09:00",
+   "open": true
+  },
+  {
+   "name": "국제 금",
+   "value": "3,700.10",
+   "unit": "USD/OZS",
+   "change": "61.30",
+   "ratio": "1.68",
+   "dir": 1,
+   "at": "2026-12-16T22:01:21-06:00",
+   "open": true
+  }
  ]
 }

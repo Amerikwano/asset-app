@@ -73,3 +73,25 @@ export async function fetchLivePrices(codes: string[]): Promise<Record<string, n
     return null;
   }
 }
+
+export type LiveGold = { name: string; value: string; unit: string; change: string; ratio: string; dir: number; open: boolean; at: string };
+
+/**
+ * 금 시세 (국내 금 원/g, 국제 금 달러/온스). 이 주소는 JSONP가 없어 웹에서는 못 부르므로
+ * 휴대폰 앱에서만 실시간으로 받고, 웹은 배포 때 저장한 market.json 값을 쓴다.
+ */
+export async function fetchLiveGold(): Promise<LiveGold[] | null> {
+  if (Platform.OS === 'web') return null;
+  try {
+    const out: LiveGold[] = [];
+    for (const [code, name] of [['M04020000', '국내 금'], ['GCcv1', '국제 금']]) {
+      const r = await fetch(`https://m.stock.naver.com/front-api/marketIndex/productDetail?category=metals&reutersCode=${code}`);
+      const d = (await r.json()).result;
+      out.push({ name, value: d.closePrice, unit: d.unit, change: String(d.fluctuations).replace(/^-/, ''), ratio: String(d.fluctuationsRatio).replace(/^-/, ''),
+        dir: DIR[String(d.fluctuationsType?.code)] ?? 0, at: d.localTradedAt, open: d.marketStatus === 'OPEN' });
+    }
+    return out;
+  } catch {
+    return null;
+  }
+}

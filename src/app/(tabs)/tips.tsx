@@ -9,7 +9,7 @@ import { Linking, Platform, Pressable, ScrollView, Text, View, useWindowDimensio
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import bundled from '../../../public/tips.json';
 import bundledMarket from '../../../public/market.json';
-import { fetchLiveGold, fetchLiveIndices, type LiveGold } from '../../logic/naverLive';
+import { fetchLiveBtc, fetchLiveIndices, fetchLiveMetals, fetchLiveUS, type Metal, type Quote } from '../../logic/naverLive';
 import { useNavScroll, useNavSpace } from '../../components/TabChrome';
 import { Card } from '../../components/ui';
 import { useTheme } from '../../theme';
@@ -22,16 +22,18 @@ const REMOTE = `${ROOT}/tips.json`;
 
 type Market = {
   updated: string;
-  indices: { name: string; value: string; change: string; ratio: string; dir: number; open: boolean; at?: string }[];
-  gold?: LiveGold[];
+  indices: Quote[];
+  /** 미국 지수 (S&P 500·나스닥) */
+  us?: Quote[];
+  btc?: Quote;
+  /** 금·은 1g 값(원) */
+  metals?: Metal[];
   news: { title: string; summary: string; press: string; time: string; url: string }[];
 };
 
-/** 금 시세 기준 시각 (거래된 곳의 시각 그대로) */
-const goldStamp = (g: LiveGold) => {
-  const at = g.at ?? '';
-  return at.length >= 16 ? `${+at.slice(5, 7)}.${+at.slice(8, 10)} ${at.slice(11, 16)} 기준` : '';
-};
+/** 기준 시각 'M.D HH:MM' (시세가 나온 곳의 시각 그대로) */
+const stampOf = (at?: string) => (at && at.length >= 16 ? `${+at.slice(5, 7)}.${+at.slice(8, 10)} ${at.slice(11, 16)}` : '');
+const DON = 3.75; // 한 돈 = 3.75g
 
 /** 오늘의 시장: 지수와 주요 뉴스 (매일 자동 갱신되는 market.json) */
 function MarketCard() {
@@ -49,11 +51,12 @@ function MarketCard() {
       const file = await fetch(`${ROOT}/market.json?t=${Date.now()}`).then((r) => (r.ok ? r.json() : null)).catch(() => null) as Market | null;
       if (!alive) return;
       const base = file?.updated && file.updated >= (bundledMarket as Market).updated ? file : null;
-      const [live, gold] = await Promise.all([fetchLiveIndices(), fetchLiveGold()]); // 지수: 웹·휴대폰 실시간, 금: 휴대폰만 실시간
+      // 코스피·비트코인: 웹·휴대폰 실시간 / 미국 지수·금·은: 휴대폰만 실시간 (웹은 market.json)
+      const [live, us, btc, metals] = await Promise.all([fetchLiveIndices(), fetchLiveUS(), fetchLiveBtc(), fetchLiveMetals()]);
       if (!alive) return;
       setM((prev) => {
         const cur = base ?? prev;
-        return { ...cur, ...(live ? { indices: live } : {}), ...(gold ? { gold } : {}) };
+        return { ...cur, ...(live ? { indices: live } : {}), ...(us ? { us } : {}), ...(btc ? { btc } : {}), ...(metals ? { metals } : {}) };
       });
       if (live) setLiveAt(new Date().toTimeString().slice(0, 5));
       openRef.current = (live ?? base?.indices ?? []).some((x) => x.open);
@@ -70,6 +73,17 @@ function MarketCard() {
     : `장 마감${closeDay ? ` · ${closeDay} 종가` : ''}`;
   const color = (dir: number) => (dir > 0 ? t.up : dir < 0 ? t.down : t.muted);
   const sign = (dir: number) => (dir > 0 ? '▲' : dir < 0 ? '▼' : '');
+  const quoteRow = (list: Quote[], id: string) => (
+    <View testID={id} style={{ flexDirection: 'row', gap: 8 }}>
+      {list.map((x) => (
+        <View key={x.name} style={{ flex: 1, backgroundColor: t.bg, borderRadius: 12, padding: 10, gap: 2 }}>
+          <Text numberOfLines={1} style={{ color: t.muted, fontSize: narrow ? 10.5 : 12 }}>{x.name}</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: t.fg, fontSize: narrow ? (x.value.length > 8 ? 10.5 : 12) : 14, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{x.value}</Text>
+          <Text numberOfLines={2} style={{ color: color(x.dir), fontSize: 11, fontVariant: ['tabular-nums'] }}>{sign(x.dir)}{x.change}{'\n'}{x.dir < 0 ? '−' : x.dir > 0 ? '+' : ''}{x.ratio}%</Text>
+        </View>
+      ))}
+    </View>
+  );
   return (
     <Card style={{ gap: 12 }} testID="market">
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
@@ -79,34 +93,29 @@ function MarketCard() {
           <Text testID="market-stamp" style={{ color: open ? t.up : t.muted, fontSize: 11, fontWeight: open ? '700' : '400' }}>{stamp}</Text>
         </View>
       </View>
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        {m.indices.map((x) => (
-          <View key={x.name} style={{ flex: 1, backgroundColor: t.bg, borderRadius: 12, padding: 10, gap: 2 }}>
-            <Text numberOfLines={1} style={{ color: t.muted, fontSize: narrow ? 10.5 : 12 }}>{x.name}</Text>
-            <Text numberOfLines={1} style={{ color: t.fg, fontSize: narrow ? 12 : 14, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{x.value}</Text>
-            <Text style={{ color: color(x.dir), fontSize: 11, fontVariant: ['tabular-nums'] }}>{sign(x.dir)}{x.change}{'\n'}{x.dir < 0 ? '−' : x.dir > 0 ? '+' : ''}{x.ratio}%</Text>
-          </View>
-        ))}
-      </View>
-      {m.gold?.length ? (
-        <View style={{ gap: 6 }} testID="gold">
+      {quoteRow(m.indices, 'indices')}
+      {(m.us?.length || m.btc) ? (
+        <View style={{ gap: 6 }}>
+          <Text style={{ color: t.muted, fontSize: 12 }}>미국 증시 · 비트코인</Text>
+          {quoteRow([...(m.us ?? []), ...(m.btc ? [m.btc] : [])], 'world')}
+        </View>
+      ) : null}
+      {m.metals?.length ? (
+        <View style={{ gap: 6 }} testID="metals">
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
-            <Text style={{ color: t.muted, fontSize: 12 }}>금 시세</Text>
-            <Text style={{ color: t.muted, fontSize: 11 }}>{goldStamp(m.gold[0])}</Text>
+            <Text style={{ color: t.muted, fontSize: 12 }}>금·은 시세 (한 돈 3.75g)</Text>
+            <Text style={{ color: t.muted, fontSize: 11 }}>{stampOf(m.metals[0].at)} 기준</Text>
           </View>
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            {m.gold.map((g) => {
-              const krw = g.unit.startsWith('원');
-              const n = Number(g.value.replace(/,/g, ''));
-              return (
-                <View key={g.name} style={{ flex: 1, backgroundColor: t.bg, borderRadius: 12, padding: 10, gap: 2 }}>
-                  <Text numberOfLines={1} style={{ color: t.muted, fontSize: narrow ? 10.5 : 12 }}>{g.name} · {krw ? '1g' : '1온스'}</Text>
-                  <Text numberOfLines={1} style={{ color: t.fg, fontSize: narrow ? 13 : 15, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{krw ? `${g.value}원` : `$${g.value}`}</Text>
-                  {krw && n > 0 ? <Text numberOfLines={1} style={{ color: t.muted, fontSize: 11, fontVariant: ['tabular-nums'] }}>한 돈 {Math.round(n * 3.75).toLocaleString('ko-KR')}원</Text> : null}
-                  <Text numberOfLines={1} style={{ color: color(g.dir), fontSize: 11, fontVariant: ['tabular-nums'] }}>{sign(g.dir)}{g.change} ({g.dir < 0 ? '−' : g.dir > 0 ? '+' : ''}{g.ratio}%)</Text>
-                </View>
-              );
-            })}
+            {m.metals.map((g) => (
+              <View key={g.name} testID={`metal-${g.name}`} style={{ flex: 1, backgroundColor: t.bg, borderRadius: 12, padding: 12, gap: 3 }}>
+                <Text style={{ color: t.muted, fontSize: 12 }}>{g.name} 한 돈</Text>
+                <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: t.fg, fontSize: narrow ? 17 : 20, fontWeight: '800', fontVariant: ['tabular-nums'] }}>{Math.round(g.gram * DON).toLocaleString('ko-KR')}원</Text>
+                <Text numberOfLines={1} style={{ color: color(g.dir), fontSize: 12, fontWeight: '600', fontVariant: ['tabular-nums'] }}>{sign(g.dir)} {g.dir < 0 ? '−' : g.dir > 0 ? '+' : ''}{g.ratio}%</Text>
+                <Text numberOfLines={1} style={{ color: t.muted, fontSize: 11, fontVariant: ['tabular-nums'] }}>1g {g.gram.toLocaleString('ko-KR')}원</Text>
+                <Text numberOfLines={1} style={{ color: t.muted, fontSize: 10 }}>{g.note}</Text>
+              </View>
+            ))}
           </View>
         </View>
       ) : null}

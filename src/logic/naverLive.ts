@@ -74,23 +74,64 @@ export async function fetchLivePrices(codes: string[]): Promise<Record<string, n
   }
 }
 
-export type LiveGold = { name: string; value: string; unit: string; change: string; ratio: string; dir: number; open: boolean; at: string };
+/** 지수·코인 한 칸 (표시용 글자) */
+export type Quote = { name: string; value: string; change: string; ratio: string; dir: number; open: boolean; at?: string };
+/** 금·은: 1g 값(원)과 등락률 */
+export type Metal = { name: string; gram: number; ratio: string; dir: number; at: string; note: string };
 
-/**
- * 금 시세 (국내 금 원/g, 국제 금 달러/온스). 이 주소는 JSONP가 없어 웹에서는 못 부르므로
- * 휴대폰 앱에서만 실시간으로 받고, 웹은 배포 때 저장한 market.json 값을 쓴다.
- */
-export async function fetchLiveGold(): Promise<LiveGold[] | null> {
+const MI = 'https://m.stock.naver.com/front-api/marketIndex/productDetail';
+const num = (v: unknown) => Number(String(v ?? '').replace(/,/g, '')) || 0;
+const abs = (v: unknown) => String(v ?? '').replace(/^-/, '');
+
+/** 미국 지수(S&P 500·나스닥). 웹에서는 못 부르는 주소라 휴대폰 앱에서만 실시간 */
+export async function fetchLiveUS(): Promise<Quote[] | null> {
   if (Platform.OS === 'web') return null;
   try {
-    const out: LiveGold[] = [];
-    for (const [code, name] of [['M04020000', '국내 금'], ['GCcv1', '국제 금']]) {
-      const r = await fetch(`https://m.stock.naver.com/front-api/marketIndex/productDetail?category=metals&reutersCode=${code}`);
-      const d = (await r.json()).result;
-      out.push({ name, value: d.closePrice, unit: d.unit, change: String(d.fluctuations).replace(/^-/, ''), ratio: String(d.fluctuationsRatio).replace(/^-/, ''),
-        dir: DIR[String(d.fluctuationsType?.code)] ?? 0, at: d.localTradedAt, open: d.marketStatus === 'OPEN' });
-    }
-    return out;
+    const d = await (await fetch('https://polling.finance.naver.com/api/realtime/worldstock/index/.INX,.IXIC')).json();
+    const names: Record<string, string> = { '.INX': 'S&P 500', '.IXIC': '나스닥' };
+    const list = (d.datas ?? []).map((x: Record<string, any>) => ({
+      name: names[x.reutersCode] ?? x.indexName, value: x.closePrice, change: abs(x.compareToPreviousClosePrice), ratio: abs(x.fluctuationsRatio),
+      dir: DIR[String(x.compareToPreviousPrice?.code)] ?? 0, open: x.marketStatus === 'OPEN', at: x.localTradedAt,
+    }));
+    return list.length ? list : null;
+  } catch {
+    return null;
+  }
+}
+
+/** 원화 금액을 '1억 4,325만'처럼 짧게 */
+export const shortWon = (n: number) => {
+  const eok = Math.floor(n / 1e8), man = Math.round((n % 1e8) / 1e4);
+  return eok ? `${eok}억${man ? ` ${man.toLocaleString('ko-KR')}만` : ''}` : `${man.toLocaleString('ko-KR')}만`;
+};
+
+/** 비트코인(업비트 원화). 업비트는 웹에서도 바로 부를 수 있어 웹·휴대폰 모두 실시간 */
+export async function fetchLiveBtc(): Promise<Quote | null> {
+  try {
+    const [x] = await (await fetch('https://api.upbit.com/v1/ticker?markets=KRW-BTC')).json();
+    if (!x?.trade_price) return null;
+    const dir = x.change === 'RISE' ? 1 : x.change === 'FALL' ? -1 : 0;
+    return { name: '비트코인', value: shortWon(x.trade_price), change: shortWon(Math.abs(x.signed_change_price)), ratio: Math.abs(x.signed_change_rate * 100).toFixed(2),
+      dir, open: true, at: new Date(x.trade_timestamp ?? Date.now()).toISOString() };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * 금·은 1g 값(원). 금은 국내 금 시세(KRX), 은은 국제 은 시세(달러/온스)를 환율로 바꿔 계산.
+ * 웹에서는 못 부르는 주소라 휴대폰 앱에서만 실시간
+ */
+export async function fetchLiveMetals(): Promise<Metal[] | null> {
+  if (Platform.OS === 'web') return null;
+  try {
+    const get = async (cat: string, code: string) => (await (await fetch(`${MI}?category=${cat}&reutersCode=${code}`)).json()).result;
+    const [gold, silver, fx] = await Promise.all([get('metals', 'M04020000'), get('metals', 'SIcv1'), get('exchange', 'FX_USDKRW')]);
+    const d = (x: Record<string, any>) => DIR[String(x.fluctuationsType?.code)] ?? 0;
+    return [
+      { name: '금', gram: num(gold.closePrice), ratio: abs(gold.fluctuationsRatio), dir: d(gold), at: gold.localTradedAt, note: '국내 금 시세' },
+      { name: '은', gram: Math.round((num(silver.closePrice) * num(fx.closePrice)) / 31.1035), ratio: abs(silver.fluctuationsRatio), dir: d(silver), at: silver.localTradedAt, note: '국제 시세·환율 환산' },
+    ];
   } catch {
     return null;
   }

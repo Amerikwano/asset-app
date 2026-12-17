@@ -108,14 +108,13 @@ function MarketCard() {
           </View>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             {m.metals.map((g) => (
-              <View key={g.name} testID={`metal-${g.name}`} style={{ flex: 1, backgroundColor: t.bg, borderRadius: 12, padding: 12, gap: 3 }}>
-                <Text style={{ color: t.muted, fontSize: 12 }}>{g.name} 한 돈</Text>
-                <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: t.fg, fontSize: narrow ? 17 : 20, fontWeight: '800', fontVariant: ['tabular-nums'] }}>{Math.round(g.gram * DON).toLocaleString('ko-KR')}원</Text>
-                <Text numberOfLines={1} style={{ color: color(g.dir), fontSize: 12, fontWeight: '600', fontVariant: ['tabular-nums'] }}>{sign(g.dir)} {g.dir < 0 ? '−' : g.dir > 0 ? '+' : ''}{g.ratio}%</Text>
-                <Text numberOfLines={1} style={{ color: t.muted, fontSize: 11, fontVariant: ['tabular-nums'] }}>1g {g.gram.toLocaleString('ko-KR')}원</Text>
-                <Text numberOfLines={1} style={{ color: t.muted, fontSize: 10 }}>{g.note}</Text>
+              <View key={g.name} testID={`metal-${g.name}`} style={{ flex: 1, backgroundColor: t.bg, borderRadius: 12, padding: 10, gap: 2 }}>
+                <Text numberOfLines={1} style={{ color: t.muted, fontSize: narrow ? 10.5 : 12 }}>{g.name} 한 돈</Text>
+                <Text numberOfLines={1} style={{ color: t.fg, fontSize: narrow ? 10.5 : 14, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{Math.round(g.gram * DON).toLocaleString('ko-KR')}원</Text>
+                <Text numberOfLines={2} style={{ color: color(g.dir), fontSize: 11, fontVariant: ['tabular-nums'] }}>{sign(g.dir)}{g.dir < 0 ? '−' : g.dir > 0 ? '+' : ''}{g.ratio}%{'\n'}<Text style={{ color: t.muted, fontSize: narrow ? 9.5 : 11 }}>1g {g.gram.toLocaleString('ko-KR')}{narrow ? '' : '원'}</Text></Text>
               </View>
             ))}
+            {m.metals.length < 3 ? <View style={{ flex: 3 - m.metals.length, padding: 10 }} /> : null}
           </View>
         </View>
       ) : null}

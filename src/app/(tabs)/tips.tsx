@@ -9,6 +9,7 @@ import { Linking, Platform, Pressable, ScrollView, Text, View, useWindowDimensio
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import bundled from '../../../public/tips.json';
 import bundledMarket from '../../../public/market.json';
+import { BuffettCard } from '../../components/BuffettCard';
 import { PicksCard } from '../../components/PicksCard';
 import { fetchLiveBtc, fetchLiveIndices, fetchLiveMetals, fetchLiveUS, type Metal, type Quote } from '../../logic/naverLive';
 import { useNavScroll, useNavSpace } from '../../components/TabChrome';
@@ -183,7 +184,7 @@ export default function TipsScreen() {
           })}
         </View>
 
-        {seg === 'picks' ? <PicksCard /> : <>
+        {seg === 'picks' ? <><PicksCard /><BuffettCard /></> : <>
         {/* 가로 스크롤 줄은 좌우 밀기(탭 이동)와 겹쳐서 줄바꿈으로 */}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
           {CATS.map((c) => {

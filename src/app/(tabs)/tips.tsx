@@ -4,11 +4,12 @@
  * 앱은 배포된 최신 파일을 받아 오고, 못 받으면 앱에 들어 있는 파일을 보여 준다.
  */
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Linking, Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import bundled from '../../../public/tips.json';
 import bundledMarket from '../../../public/market.json';
+import { PicksCard } from '../../components/PicksCard';
 import { fetchLiveBtc, fetchLiveIndices, fetchLiveMetals, fetchLiveUS, type Metal, type Quote } from '../../logic/naverLive';
 import { useNavScroll, useNavSpace } from '../../components/TabChrome';
 import { Card } from '../../components/ui';
@@ -143,7 +144,9 @@ export default function TipsScreen() {
   const onScroll = useNavScroll();
   const navSpace = useNavSpace();
   const [data, setData] = useState<TipsFile>(bundled as TipsFile);
+  const [seg, setSeg] = useState<'tips' | 'picks'>('tips');
   const [cat, setCat] = useState('전체');
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const [open, setOpen] = useState<string | null>(null);
 
   useEffect(() => {
@@ -157,13 +160,30 @@ export default function TipsScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <ScrollView onScroll={onScroll} scrollEventThrottle={16}
+      <ScrollView ref={scroll} onScroll={onScroll} scrollEventThrottle={16}
         contentContainerStyle={{ paddingTop: inset.top + 12, paddingBottom: navSpace + 16, paddingHorizontal: 16, gap: 14, maxWidth: 480, width: '100%', alignSelf: 'center' }}>
         <View style={{ marginHorizontal: 4 }}>
           <Text style={{ color: t.fg, fontSize: 22, fontWeight: '700' }}>팁</Text>
-          <Text testID="tips-updated" style={{ color: t.muted, fontSize: 13, marginTop: 4 }}>시장 정보 매일 · 팁 매주 월·목 업데이트 · 마지막 {data.updated.replace(/-/g, '.')}</Text>
+          <Text testID="tips-updated" style={{ color: t.muted, fontSize: 13, marginTop: 4 }}>
+            {seg === 'tips' ? `시장 정보 매일 · 팁 매주 월·목 업데이트 · 마지막 ${data.updated.replace(/-/g, '.')}` : '세계 뉴스와 시장 흐름으로 고른 분야와 종목'}
+          </Text>
         </View>
 
+        {/* 팁 / 종목 추천 나누기 */}
+        <View accessibilityRole="tablist" style={{ flexDirection: 'row', backgroundColor: t.card, borderRadius: 14, padding: 4 }}>
+          {([['tips', '팁'], ['picks', '종목 추천']] as const).map(([k, label]) => {
+            const on = seg === k;
+            return (
+              <Pressable key={k} testID={`tipseg-${k}`} accessibilityRole="tab" accessibilityState={{ selected: on }}
+                onPress={() => { setSeg(k); scroll.current?.scrollTo({ y: 0, animated: false }); }}
+                style={{ flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 11, backgroundColor: on ? t.accent : 'transparent' }}>
+                <Text style={{ color: on ? t.accentFg : t.muted, fontSize: 14, fontWeight: on ? '700' : '400' }}>{label}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        {seg === 'picks' ? <PicksCard /> : <>
         {/* 가로 스크롤 줄은 좌우 밀기(탭 이동)와 겹쳐서 줄바꿈으로 */}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
           {CATS.map((c) => {
@@ -206,6 +226,7 @@ export default function TipsScreen() {
           );
         })}
         <Text style={{ color: t.muted, fontSize: 12, textAlign: 'center', lineHeight: 18 }}>{data.note}</Text>
+        </>}
       </ScrollView>
     </View>
   );

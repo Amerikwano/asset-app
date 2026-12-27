@@ -1,10 +1,10 @@
 {
-  "updated": "2026-12-27",
+  "updated": "2026-12-28",
   "note": "AI가 뉴스와 증권사 전망을 읽고 추측한 내용이에요. 수익을 보장하지 않고 틀릴 수 있어요. 투자 결정과 책임은 본인에게 있어요.",
   "macro": [
-    "28일은 대주주 세금을 피하려는 매물이, 29일은 배당락이 있어 국내 증시가 흔들릴 수 있어요",
-    "미국이 중국 반도체 수출을 더 막을 수 있다는 걱정이 남아 있어요",
-    "미국 10년물 금리가 5% 안팎이고 호르무즈 근처 선박 공격도 이어져요. 비싼 주식에는 부담이에요"
+    "오늘은 대주주 세금을 피하려는 매물이, 내일은 배당락이 있어 국내 증시가 흔들릴 수 있어요",
+    "이란은 호르무즈 근처에서 유조선이 기뢰에 맞았다고 하고 미국은 거짓이라고 맞서요. 유가가 출렁일 수 있어요",
+    "30일(미국 시간) 연준 12월 회의록이 나와요. 금리가 더 오를지 가늠할 단서예요"
   ],
   "themes": [
     {
@@ -72,17 +72,49 @@
       }
     },
     {
+      "id": "health",
+      "icon": "💊",
+      "name": "헬스케어",
+      "view": "높음",
+      "why": "최근 증권가 조사에서 헬스케어 선호가 가장 크게 올랐어요. 증권사 3곳은 바이오를 내년 두 번째 주도 업종으로 꼽았어요.",
+      "picks": [
+        {
+          "name": "일라이 릴리",
+          "market": "미국",
+          "url": "https://m.stock.naver.com/worldstock/stock/LLY/total",
+          "reason": "비만·당뇨 치료제의 대표 회사예요"
+        },
+        {
+          "name": "셀트리온",
+          "market": "한국",
+          "url": "https://m.stock.naver.com/domestic/stock/068270/total",
+          "reason": "올해 영업이익이 60% 넘게 늘 것으로 예상돼요"
+        },
+        {
+          "name": "SK바이오팜",
+          "market": "한국",
+          "url": "https://m.stock.naver.com/domestic/stock/326030/total",
+          "reason": "뇌전증 약을 미국에 직접 팔아요. 올해 영업이익이 크게 늘 것으로 예상돼요"
+        }
+      ],
+      "risk": "기대가 실적보다 앞선 바이오 회사도 많아요. 약값 규제 영향도 받아요.",
+      "source": {
+        "name": "한국경제",
+        "url": "https://www.hankyung.com/article/2026120624061"
+      }
+    },
+    {
       "id": "power",
       "icon": "⚡",
       "name": "전력기기",
-      "view": "높음",
-      "why": "AI 데이터센터가 늘면 변압기 같은 전력 설비가 더 필요해요. 반도체 다음으로 많은 증권사가 주목했어요.",
+      "view": "보통",
+      "why": "AI 데이터센터가 늘면 변압기 같은 전력 설비가 더 필요해요. 다만 최근 조사에서 증권가의 선호가 낮아져 기대를 한 단계 내렸어요.",
       "picks": [
         {
           "name": "HD현대일렉트릭",
           "market": "한국",
           "url": "https://m.stock.naver.com/domestic/stock/267260/total",
-          "reason": "변압기 대표 회사. NH투자증권이 다음 주 관심 종목으로 꼽았어요"
+          "reason": "변압기 대표 회사. NH투자증권이 이번 주 관심 종목으로 꼽았어요"
         },
         {
           "name": "LS ELECTRIC",
@@ -147,26 +179,6 @@
       "source": {
         "name": "아이뉴스24",
         "url": "https://m.inews24.com/v/2039224"
-      }
-    },
-    {
-      "id": "health",
-      "icon": "💊",
-      "name": "헬스케어",
-      "view": "보통",
-      "why": "시장이 흔들릴 때 피난처로 꼽혀요. 세계 헬스케어 이익 증가율이 올해 4%에서 내년 18%로 커질 전망이에요.",
-      "picks": [
-        {
-          "name": "일라이 릴리",
-          "market": "미국",
-          "url": "https://m.stock.naver.com/worldstock/stock/LLY/total",
-          "reason": "비만·당뇨 치료제의 대표 회사예요"
-        }
-      ],
-      "risk": "이익 증가가 일부 대형주에 몰려 있고, 약값 규제 영향을 받아요.",
-      "source": {
-        "name": "UBS",
-        "url": "https://ubs.com/global/en/wealthmanagement/insights/chief-investment-office/house-view/daily/2026/latest-08122026.html"
       }
     }
   ],
